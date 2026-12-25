@@ -1,0 +1,29 @@
+From 79f94864d7f473d9e7dc3b2894016c8768c0dc44 Mon Sep 17 00:00:00 2001
+From: Kayori <noduhgamingxd@gmail.com>
+Date: Thu, 24 Dec 2026 22:05:45 +0100
+Subject: [PATCH 06/14] qualcommax: move AX5 and AX1800 device trees to dts/
+
+---
+ .../{files/arch/arm64/boot/dts/qcom => dts}/ipq6018-ax1800.dts    | 0
+ .../{files/arch/arm64/boot/dts/qcom => dts}/ipq6018-ax5.dts       | 0
+ .../{files/arch/arm64/boot/dts/qcom => dts}/ipq6018-xiaomi.dtsi   | 0
+ 3 files changed, 0 insertions(+), 0 deletions(-)
+ rename target/linux/qualcommax/{files/arch/arm64/boot/dts/qcom => dts}/ipq6018-ax1800.dts (100%)
+ rename target/linux/qualcommax/{files/arch/arm64/boot/dts/qcom => dts}/ipq6018-ax5.dts (100%)
+ rename target/linux/qualcommax/{files/arch/arm64/boot/dts/qcom => dts}/ipq6018-xiaomi.dtsi (100%)
+
+diff --git a/target/linux/qualcommax/files/arch/arm64/boot/dts/qcom/ipq6018-ax1800.dts b/target/linux/qualcommax/dts/ipq6018-ax1800.dts
+similarity index 100%
+rename from target/linux/qualcommax/files/arch/arm64/boot/dts/qcom/ipq6018-ax1800.dts
+rename to target/linux/qualcommax/dts/ipq6018-ax1800.dts
+diff --git a/target/linux/qualcommax/files/arch/arm64/boot/dts/qcom/ipq6018-ax5.dts b/target/linux/qualcommax/dts/ipq6018-ax5.dts
+similarity index 100%
+rename from target/linux/qualcommax/files/arch/arm64/boot/dts/qcom/ipq6018-ax5.dts
+rename to target/linux/qualcommax/dts/ipq6018-ax5.dts
+diff --git a/target/linux/qualcommax/files/arch/arm64/boot/dts/qcom/ipq6018-xiaomi.dtsi b/target/linux/qualcommax/dts/ipq6018-xiaomi.dtsi
+similarity index 100%
+rename from target/linux/qualcommax/files/arch/arm64/boot/dts/qcom/ipq6018-xiaomi.dtsi
+rename to target/linux/qualcommax/dts/ipq6018-xiaomi.dtsi
+-- 
+2.56.1
+

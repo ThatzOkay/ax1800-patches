@@ -1,0 +1,47 @@
+From 3d551f6de2777a7494218791a1d94cb50ddd5ee9 Mon Sep 17 00:00:00 2001
+From: Kayori <noduhgamingxd@gmail.com>
+Date: Thu, 24 Dec 2026 23:38:31 +0100
+Subject: [PATCH 08/14] mac80211: ath11k: smaller TX completion and monitor
+ rings
+
+---
+ .../99290-ath11k-small-rings-for-256M.patch   | 27 +++++++++++++++++++
+ 1 file changed, 27 insertions(+)
+ create mode 100644 package/kernel/mac80211/patches/ath11k/99290-ath11k-small-rings-for-256M.patch
+
+diff --git a/package/kernel/mac80211/patches/ath11k/99290-ath11k-small-rings-for-256M.patch b/package/kernel/mac80211/patches/ath11k/99290-ath11k-small-rings-for-256M.patch
+new file mode 100644
+index 0000000000..977e2b0a3a
+--- /dev/null
++++ b/package/kernel/mac80211/patches/ath11k/99290-ath11k-small-rings-for-256M.patch
+@@ -0,0 +1,27 @@
++ath11k: smaller TX completion and monitor rings for a 256 MB board
++
++Values from OpenWrt pull request 21495 by Ziyang Huang.
++
++--- a/drivers/net/wireless/ath/ath11k/dp.h	2026-12-24 23:38:31.738702046 +0100
+++++ b/drivers/net/wireless/ath/ath11k/dp.h	2026-12-24 23:38:31.739689613 +0100
++@@ -205,7 +205,7 @@
++ #define DP_WBM_RELEASE_RING_SIZE	64
++ #define DP_TCL_DATA_RING_SIZE		512
++ #define DP_TCL_DATA_RING_SIZE_WCN6750	2048
++-#define DP_TX_COMP_RING_SIZE		32768
+++#define DP_TX_COMP_RING_SIZE		2048
++ #define DP_TX_IDR_SIZE			DP_TX_COMP_RING_SIZE
++ #define DP_TCL_CMD_RING_SIZE		32
++ #define DP_TCL_STATUS_RING_SIZE		32
++@@ -219,9 +219,9 @@
++ #define DP_RXDMA_BUF_RING_SIZE		4096
++ #define DP_RXDMA_REFILL_RING_SIZE	2048
++ #define DP_RXDMA_ERR_DST_RING_SIZE	1024
++-#define DP_RXDMA_MON_STATUS_RING_SIZE	1024
+++#define DP_RXDMA_MON_STATUS_RING_SIZE	512
++ #define DP_RXDMA_MONITOR_BUF_RING_SIZE	4096
++-#define DP_RXDMA_MONITOR_DST_RING_SIZE	2048
+++#define DP_RXDMA_MONITOR_DST_RING_SIZE	128
++ #define DP_RXDMA_MONITOR_DESC_RING_SIZE	4096
++ 
++ #define DP_RX_RELEASE_RING_NUM	3
+-- 
+2.56.1
+

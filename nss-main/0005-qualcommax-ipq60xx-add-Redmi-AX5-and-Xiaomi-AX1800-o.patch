@@ -1,0 +1,608 @@
+From 878d5416421b2f2e0c39cf97f4508dc6a5c7ae59 Mon Sep 17 00:00:00 2001
+From: Kayori <noduhgamingxd@gmail.com>
+Date: Thu, 24 Dec 2026 21:36:26 +0100
+Subject: [PATCH 05/14] qualcommax: ipq60xx: add Redmi AX5 and Xiaomi AX1800 on
+ qca_edma/qca_ppe
+
+---
+ .../uboot-envtools/files/qualcommax_ipq60xx   |   4 +
+ package/firmware/ipq-wifi/Makefile            |   4 +
+ .../ipq-wifi/src/board-redmi_ax5.ipq6018      | Bin 0 -> 65636 bytes
+ .../ipq-wifi/src/board-xiaomi_ax1800.ipq6018  | Bin 0 -> 65640 bytes
+ .../arm64/boot/dts/qcom/ipq6018-ax1800.dts    |   2 +-
+ .../arch/arm64/boot/dts/qcom/ipq6018-ax5.dts  |   2 +-
+ .../arm64/boot/dts/qcom/ipq6018-xiaomi.dtsi   | 101 +++++++++---------
+ target/linux/qualcommax/image/ipq60xx.mk      |  26 +++++
+ .../ipq60xx/base-files/etc/board.d/01_leds    |   4 +
+ .../ipq60xx/base-files/etc/board.d/02_network |   4 +-
+ .../etc/hotplug.d/firmware/11-ath11k-caldata  |   4 +
+ .../base-files/lib/upgrade/platform.sh        |  16 +++
+ 12 files changed, 116 insertions(+), 51 deletions(-)
+ create mode 100644 package/firmware/ipq-wifi/src/board-redmi_ax5.ipq6018
+ create mode 100644 package/firmware/ipq-wifi/src/board-xiaomi_ax1800.ipq6018
+
+diff --git a/package/boot/uboot-tools/uboot-envtools/files/qualcommax_ipq60xx b/package/boot/uboot-tools/uboot-envtools/files/qualcommax_ipq60xx
+index a19133915e..6f9a098b82 100644
+--- a/package/boot/uboot-tools/uboot-envtools/files/qualcommax_ipq60xx
++++ b/package/boot/uboot-tools/uboot-envtools/files/qualcommax_ipq60xx
+@@ -44,6 +44,10 @@ tplink,eap620-hd-v3|\
+ tplink,eap625-outdoor-hd-v1)
+ 	ubootenv_add_mtd "0:appsblenv" "0x0" "0x40000" "0x20000"
+ 	;;
++redmi,ax5|\
++xiaomi,ax1800)
++	ubootenv_add_mtd "0:appsblenv" "0x0" "0x10000" "0x20000"
++	;;
+ yuncore,fap650)
+ 	ubootenv_add_mtd "0:appsblenv" "0x0" "0x10000" "0x10000"
+ 	;;
+diff --git a/package/firmware/ipq-wifi/Makefile b/package/firmware/ipq-wifi/Makefile
+index 16c45df38f..fc799cb961 100644
+--- a/package/firmware/ipq-wifi/Makefile
++++ b/package/firmware/ipq-wifi/Makefile
+@@ -100,6 +100,7 @@ ALLWIFIBOARDS:= \
+ 	prpl_haze \
+ 	qihoo_360v6 \
+ 	qnap_301w \
++	redmi_ax5 \
+ 	redmi_ax6 \
+ 	skspruce_wia3300-20 \
+ 	spectrum_sax1v1k \
+@@ -129,6 +130,7 @@ ALLWIFIBOARDS:= \
+ 	wallys_dr5018s \
+ 	wallys_dr6018s \
+ 	xiaomi_aiot-ac2350 \
++	xiaomi_ax1800 \
+ 	xiaomi_ax3600 \
+ 	xiaomi_ax6000 \
+ 	xiaomi_ax9000 \
+@@ -327,6 +329,7 @@ $(eval $(call generate-ipq-wifi-package,netgear_wax630,Netgear WAX630))
+ $(eval $(call generate-ipq-wifi-package,prpl_haze,prpl Haze))
+ $(eval $(call generate-ipq-wifi-package,qihoo_360v6,Qihoo 360V6))
+ $(eval $(call generate-ipq-wifi-package,qnap_301w,QNAP 301w))
++$(eval $(call generate-ipq-wifi-package,redmi_ax5,Redmi AX5))
+ $(eval $(call generate-ipq-wifi-package,redmi_ax6,Redmi AX6))
+ $(eval $(call generate-ipq-wifi-package,skspruce_wia3300-20,SKSpruce WIA3300-20))
+ $(eval $(call generate-ipq-wifi-package,spectrum_sax1v1k,Spectrum SAX1V1K))
+@@ -356,6 +359,7 @@ $(eval $(call generate-ipq-wifi-package,wallys_dr40x9,Wallys DR40X9))
+ $(eval $(call generate-ipq-wifi-package,wallys_dr5018s,Wallys DR5018S))
+ $(eval $(call generate-ipq-wifi-package,wallys_dr6018s,Wallys DR6018S))
+ $(eval $(call generate-ipq-wifi-package,xiaomi_aiot-ac2350,Xiaomi AIoT AC2350))
++$(eval $(call generate-ipq-wifi-package,xiaomi_ax1800,Xiaomi AX1800))
+ $(eval $(call generate-ipq-wifi-package,xiaomi_ax3600,Xiaomi AX3600))
+ $(eval $(call generate-ipq-wifi-package,xiaomi_ax6000,Xiaomi AX6000))
+ $(eval $(call generate-ipq-wifi-package,xiaomi_ax9000,Xiaomi AX9000))
+diff --git a/package/firmware/ipq-wifi/src/board-redmi_ax5.ipq6018 b/package/firmware/ipq-wifi/src/board-redmi_ax5.ipq6018
+new file mode 100644
+index 0000000000000000000000000000000000000000..eb055e28d718273a7c89146c90cce0e1cf51a5bc
+GIT binary patch
+literal 65636
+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
+E0FFFwH2?qr
+
+literal 0
+HcmV?d00001
+
+diff --git a/package/firmware/ipq-wifi/src/board-xiaomi_ax1800.ipq6018 b/package/firmware/ipq-wifi/src/board-xiaomi_ax1800.ipq6018
+new file mode 100644
+index 0000000000000000000000000000000000000000..ee5c666005a13154a75f3162c1ad78bf8f0e22a0
+GIT binary patch
+literal 65640
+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
+IqX0Ps01-oQM*si-
+
+literal 0
+HcmV?d00001
+
+diff --git a/target/linux/qualcommax/files/arch/arm64/boot/dts/qcom/ipq6018-ax1800.dts b/target/linux/qualcommax/files/arch/arm64/boot/dts/qcom/ipq6018-ax1800.dts
+index b4020d7447..54e6eb7ab6 100644
+--- a/target/linux/qualcommax/files/arch/arm64/boot/dts/qcom/ipq6018-ax1800.dts
++++ b/target/linux/qualcommax/files/arch/arm64/boot/dts/qcom/ipq6018-ax1800.dts
+@@ -10,5 +10,5 @@
+ };
+ 
+ &wifi {
+-	qcom,ath11k-calibration-variant = "Xiaomi-AX1800";
++	qcom,calibration-variant = "Xiaomi-AX1800";
+ };
+diff --git a/target/linux/qualcommax/files/arch/arm64/boot/dts/qcom/ipq6018-ax5.dts b/target/linux/qualcommax/files/arch/arm64/boot/dts/qcom/ipq6018-ax5.dts
+index 5c4b899b8b..22a2a6d0a6 100644
+--- a/target/linux/qualcommax/files/arch/arm64/boot/dts/qcom/ipq6018-ax5.dts
++++ b/target/linux/qualcommax/files/arch/arm64/boot/dts/qcom/ipq6018-ax5.dts
+@@ -10,5 +10,5 @@
+ };
+ 
+ &wifi {
+-	qcom,ath11k-calibration-variant = "Redmi-AX5";
++	qcom,calibration-variant = "Redmi-AX5";
+ };
+diff --git a/target/linux/qualcommax/files/arch/arm64/boot/dts/qcom/ipq6018-xiaomi.dtsi b/target/linux/qualcommax/files/arch/arm64/boot/dts/qcom/ipq6018-xiaomi.dtsi
+index d64821bc7a..1374e3be17 100644
+--- a/target/linux/qualcommax/files/arch/arm64/boot/dts/qcom/ipq6018-xiaomi.dtsi
++++ b/target/linux/qualcommax/files/arch/arm64/boot/dts/qcom/ipq6018-xiaomi.dtsi
+@@ -1,8 +1,10 @@
+ // SPDX-License-Identifier: GPL-2.0-or-later OR MIT
+ 
+ #include "ipq6018.dtsi"
+-#include "ipq6018-cp-cpu.dtsi"
++#include "ipq6018-nss.dtsi"
+ #include "ipq6018-ess.dtsi"
++#include "ipq6018-mp5496.dtsi"
++#include "ipq6018-512m.dtsi"
+ 
+ #include <dt-bindings/gpio/gpio.h>
+ #include <dt-bindings/input/input.h>
+@@ -16,13 +18,12 @@
+ 		led-upgrade = &led_yellow;
+ 
+ 		/* Aliases as required by u-boot to patch MAC addresses */
+-		//ethernet0 = &dp1;
+-		ethernet1 = &dp2;
+-		ethernet2 = &dp3;
+-		ethernet3 = &dp4;
+-		ethernet4 = &dp5;
++		ethernet1 = &swport2;
++		ethernet2 = &swport3;
++		ethernet3 = &swport4;
++		ethernet4 = &swport5;
+ 
+-		label-mac-device = &dp5;
++		label-mac-device = &swport5;
+ 	};
+ 
+ 	chosen {
+@@ -170,29 +171,58 @@
+ 	};
+ };
+ 
++&uniphy0 {
++	status = "okay";
++};
++
+ &switch {
+ 	status = "okay";
+ 
+-	switch_lan_bmp = <(ESS_PORT2 | ESS_PORT3 | ESS_PORT4)>; /* lan port bitmap */
+-	switch_wan_bmp = <ESS_PORT5>; /* wan port bitmap */
+-	switch_mac_mode = <MAC_MODE_PSGMII>; /* mac mode for uniphy 0 */
++	ports {
++		#address-cells = <1>;
++		#size-cells = <0>;
++
++		port@0 {
++			reg = <0>;
++			ethernet = <&edma>;
++			phy-mode = "internal";
+ 
+-	qcom,port_phyinfo {
+-		port@2 {
+-			port_id = <2>;
+-			phy_address = <1>;
++			fixed-link {
++				speed = <1000>;
++				full-duplex;
++			};
+ 		};
+-		port@3 {
+-			port_id = <3>;
+-			phy_address = <2>;
++
++		swport2: port@2 {
++			reg = <2>;
++			label = "lan1";
++			phy-handle = <&qca8075_1>;
++			phy-mode = "psgmii";
++			pcs-handle = <&uniphy0 1>;
++		};
++
++		swport3: port@3 {
++			reg = <3>;
++			label = "lan2";
++			phy-handle = <&qca8075_2>;
++			phy-mode = "psgmii";
++			pcs-handle = <&uniphy0 2>;
+ 		};
+-		port@4 {
+-			port_id = <4>;
+-			phy_address = <3>;
++
++		swport4: port@4 {
++			reg = <4>;
++			label = "lan3";
++			phy-handle = <&qca8075_3>;
++			phy-mode = "psgmii";
++			pcs-handle = <&uniphy0 3>;
+ 		};
+-		port@5 {
+-			port_id = <5>;
+-			phy_address = <4>;
++
++		swport5: port@5 {
++			reg = <5>;
++			label = "wan";
++			phy-handle = <&qca8075_4>;
++			phy-mode = "psgmii";
++			pcs-handle = <&uniphy0 4>;
+ 		};
+ 	};
+ };
+@@ -201,31 +231,6 @@
+ 	status = "okay";
+ };
+ 
+-&dp2 {
+-	status = "okay";
+-	phy-handle = <&qca8075_1>;
+-	label = "lan1";
+-};
+-
+-&dp3 {
+-	status = "okay";
+-	phy-handle = <&qca8075_2>;
+-	label = "lan2";
+-};
+-
+-&dp4 {
+-	status = "okay";
+-	phy-handle = <&qca8075_3>;
+-	label = "lan3";
+-};
+-
+-&dp5 {
+-	status = "okay";
+-	phy-handle = <&qca8075_4>;
+-	phy-mode = "psgmii";
+-	label = "wan";
+-};
+-
+ &q6_region {
+ 	/*
+ 	 * Stock runs FW memory mode 2 (qcom,tgt-mem-mode = <2>, the 256 MB
+diff --git a/target/linux/qualcommax/image/ipq60xx.mk b/target/linux/qualcommax/image/ipq60xx.mk
+index 8c76f8d600..7fe73dbe1e 100644
+--- a/target/linux/qualcommax/image/ipq60xx.mk
++++ b/target/linux/qualcommax/image/ipq60xx.mk
+@@ -403,6 +403,32 @@ define Device/wallys_dr6018s
+ endef
+ TARGET_DEVICES += wallys_dr6018s
+ 
++define Device/redmi_ax5
++	$(call Device/FitImage)
++	$(call Device/UbiFit)
++	DEVICE_VENDOR := Redmi
++	DEVICE_MODEL := AX5
++	BLOCKSIZE := 128k
++	PAGESIZE := 2048
++	DEVICE_DTS_CONFIG := config@cp03-c1
++	SOC := ipq6018
++	DEVICE_PACKAGES := ipq-wifi-redmi_ax5
++endef
++TARGET_DEVICES += redmi_ax5
++
++define Device/xiaomi_ax1800
++	$(call Device/FitImage)
++	$(call Device/UbiFit)
++	DEVICE_VENDOR := Xiaomi
++	DEVICE_MODEL := AX1800
++	BLOCKSIZE := 128k
++	PAGESIZE := 2048
++	DEVICE_DTS_CONFIG := config@cp03-c1
++	SOC := ipq6018
++	DEVICE_PACKAGES := ipq-wifi-xiaomi_ax1800
++endef
++TARGET_DEVICES += xiaomi_ax1800
++
+ define Device/yuncore_fap650
+ 	$(call Device/FitImage)
+ 	$(call Device/UbiFit)
+diff --git a/target/linux/qualcommax/ipq60xx/base-files/etc/board.d/01_leds b/target/linux/qualcommax/ipq60xx/base-files/etc/board.d/01_leds
+index 73b4690a0a..53bb13ab30 100644
+--- a/target/linux/qualcommax/ipq60xx/base-files/etc/board.d/01_leds
++++ b/target/linux/qualcommax/ipq60xx/base-files/etc/board.d/01_leds
+@@ -31,6 +31,10 @@ linksys,mr7500)
+ 	ucidef_set_led_netdev "wan-port-link" "WAN-PORT-LINK" "90000.mdio-1:08:green:lan" "wan" "link_10 link_100 link_1000 link_2500 link_5000"
+ 	ucidef_set_led_netdev "wan-port-traffic" "WAN-PORT-TRAFFIC" "90000.mdio-1:08:orange:wan" "wan" "tx rx link_10 link_100 link_1000 link_2500 link_5000"
+ 	;;
++redmi,ax5|\
++xiaomi,ax1800)
++	ucidef_set_led_netdev "internet" "Internet" "blue:network" "wan"
++	;;
+ yuncore,fap650)
+ 	ucidef_set_led_netdev "wlan5ghz" "WLAN 5GHz LED" "blue:wlan-5ghz" "wlan0" "tx rx"
+ 	ucidef_set_led_netdev "wlan2ghz" "WLAN 2.4GHz LED" "green:wlan-2ghz" "wlan1" "tx rx"
+diff --git a/target/linux/qualcommax/ipq60xx/base-files/etc/board.d/02_network b/target/linux/qualcommax/ipq60xx/base-files/etc/board.d/02_network
+index 75b5fc50b4..9bdb89cc1c 100644
+--- a/target/linux/qualcommax/ipq60xx/base-files/etc/board.d/02_network
++++ b/target/linux/qualcommax/ipq60xx/base-files/etc/board.d/02_network
+@@ -39,7 +39,9 @@ ipq60xx_setup_interfaces()
+ 	jdcloud,re-cs-07|\
+ 	jdcloud,re-ss-01|\
+ 	netgear,rbr350|\
+-	qihoo,360v6)
++	qihoo,360v6|\
++	redmi,ax5|\
++	xiaomi,ax1800)
+ 		ucidef_set_interfaces_lan_wan "lan1 lan2 lan3" "wan"
+ 		;;
+ 	netgear,wax214)
+diff --git a/target/linux/qualcommax/ipq60xx/base-files/etc/hotplug.d/firmware/11-ath11k-caldata b/target/linux/qualcommax/ipq60xx/base-files/etc/hotplug.d/firmware/11-ath11k-caldata
+index 646f3c0e20..f5c8f1243b 100644
+--- a/target/linux/qualcommax/ipq60xx/base-files/etc/hotplug.d/firmware/11-ath11k-caldata
++++ b/target/linux/qualcommax/ipq60xx/base-files/etc/hotplug.d/firmware/11-ath11k-caldata
+@@ -105,6 +105,10 @@ case "$FIRMWARE" in
+ 		ath11k_patch_mac $(macaddr_add $label_mac 1) 0
+ 		ath11k_set_macflag
+ 		;;
++	redmi,ax5|\
++	xiaomi,ax1800)
++		caldata_extract "0:art" 0x1000 0x10000
++		;;
+ 	yuncore,fap650)
+ 		caldata_extract "0:art" 0x1000 0x20000
+ 		;;
+diff --git a/target/linux/qualcommax/ipq60xx/base-files/lib/upgrade/platform.sh b/target/linux/qualcommax/ipq60xx/base-files/lib/upgrade/platform.sh
+index c364698724..ccf2e46c2f 100644
+--- a/target/linux/qualcommax/ipq60xx/base-files/lib/upgrade/platform.sh
++++ b/target/linux/qualcommax/ipq60xx/base-files/lib/upgrade/platform.sh
+@@ -288,6 +288,22 @@ platform_do_upgrade() {
+ 		remove_oem_ubi_volume debug
+ 		remove_oem_ubi_volume wifi_fw
+ 		remove_oem_ubi_volume ubi_rootfs
++		nand_do_upgrade "$1"
++		;;
++	redmi,ax5|\
++	xiaomi,ax1800)
++		# Make sure that UART is enabled
++		fw_setenv boot_wait on
++		fw_setenv uart_en 1
++
++		# Enforce single partition.
++		fw_setenv flag_ota_reboot 0
++		fw_setenv flag_boot_rootfs 0
++		fw_setenv flag_last_success 0
++		fw_setenv flag_boot_success 1
++		fw_setenv flag_try_sys1_failed 8
++		fw_setenv flag_try_sys2_failed 8
++
+ 		nand_do_upgrade "$1"
+ 		;;
+ 	yuncore,fap650)
+-- 
+2.56.1
+

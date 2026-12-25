@@ -1,0 +1,26 @@
+From b4b3b27cfe2e679cf0d557ca1e489ebfe94899e5 Mon Sep 17 00:00:00 2001
+From: Kayori <noduhgamingxd@gmail.com>
+Date: Fri, 25 Dec 2026 00:37:04 +0100
+Subject: [PATCH 09/14] mac80211: ath11k: halve the monitor status ring again
+ for 256 MB
+
+---
+ .../patches/ath11k/99290-ath11k-small-rings-for-256M.patch      | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+
+diff --git a/package/kernel/mac80211/patches/ath11k/99290-ath11k-small-rings-for-256M.patch b/package/kernel/mac80211/patches/ath11k/99290-ath11k-small-rings-for-256M.patch
+index 977e2b0a3a..1f1a15bfbb 100644
+--- a/package/kernel/mac80211/patches/ath11k/99290-ath11k-small-rings-for-256M.patch
++++ b/package/kernel/mac80211/patches/ath11k/99290-ath11k-small-rings-for-256M.patch
+@@ -18,7 +18,7 @@ Values from OpenWrt pull request 21495 by Ziyang Huang.
+  #define DP_RXDMA_REFILL_RING_SIZE	2048
+  #define DP_RXDMA_ERR_DST_RING_SIZE	1024
+ -#define DP_RXDMA_MON_STATUS_RING_SIZE	1024
+-+#define DP_RXDMA_MON_STATUS_RING_SIZE	512
+++#define DP_RXDMA_MON_STATUS_RING_SIZE	256
+  #define DP_RXDMA_MONITOR_BUF_RING_SIZE	4096
+ -#define DP_RXDMA_MONITOR_DST_RING_SIZE	2048
+ +#define DP_RXDMA_MONITOR_DST_RING_SIZE	128
+-- 
+2.56.1
+

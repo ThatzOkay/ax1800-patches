@@ -1,0 +1,48 @@
+From a548dc23687d34b7f1084530a69901583ee7a340 Mon Sep 17 00:00:00 2001
+From: Kayori <noduhgamingxd@gmail.com>
+Date: Wed, 23 Dec 2026 00:05:41 +0100
+Subject: [PATCH 03/14] qualcommax: ipq60xx: use FW memory mode 2 on Xiaomi
+ boards
+
+ipq6018.dtsi reserves 85 MiB at 0x4ab00000 for the Wi-Fi coprocessor, which leaves only 130 MB of the 256 MB for the kernel and makes ath11k fail with an order 8 DMA allocation.
+
+Stock runs ath11k with FW memory mode 2 (qcom,tgt-mem-mode = <2> in the stock dtb, the 256 MB profile) and a 40 MiB wcnss region, followed by q6_etr_dump, rsvd1 and rsvd2 (1 MiB each), which are 43 MiB in total up to 0x4d5fffff. Linux must not touch any of it: with a 40 MiB region userland died with SIGILL on valid instructions.
+
+Mode 1 is the 512 MB profile and needs a 55 MiB Q6 region. With a smaller region the firmware crashes when the first AP is created and corrupts kernel memory. Including ipq6018-512m.dtsi does not help here, because ipq6018-cp-cpu.dtsi includes ipq6018.dtsi again and resets q6_region to 85 MiB.
+
+Use mode 2 and override q6_region in this file, after the includes, with 49 MiB (0x3100000). That is 6 MiB more than the 43 MiB stock reserves; it is the size that was tested.
+---
+ .../arch/arm64/boot/dts/qcom/ipq6018-xiaomi.dtsi   | 14 +++++++++++++-
+ 1 file changed, 13 insertions(+), 1 deletion(-)
+
+diff --git a/target/linux/qualcommax/files/arch/arm64/boot/dts/qcom/ipq6018-xiaomi.dtsi b/target/linux/qualcommax/files/arch/arm64/boot/dts/qcom/ipq6018-xiaomi.dtsi
+index 24f4df0091..d0c360423e 100644
+--- a/target/linux/qualcommax/files/arch/arm64/boot/dts/qcom/ipq6018-xiaomi.dtsi
++++ b/target/linux/qualcommax/files/arch/arm64/boot/dts/qcom/ipq6018-xiaomi.dtsi
+@@ -226,10 +226,22 @@
+ 	label = "wan";
+ };
+ 
++&q6_region {
++	/*
++	 * Stock runs FW memory mode 2 (qcom,tgt-mem-mode = <2>, the 256 MB
++	 * profile) with a 40 MiB wcnss region, followed by q6_etr_dump, rsvd1
++	 * and rsvd2 (1 MiB each): 43 MiB in total, up to 0x4d5fffff. Reserve
++	 * 49 MiB, which is 6 MiB more than stock. ipq6018.dtsi reserves 85 MiB,
++	 * and mode 1 (the 512 MB profile) needs 55 MiB, which leaves too little
++	 * of the 256 MB for Linux.
++	 */
++	reg = <0x0 0x4ab00000 0x0 0x3100000>;
++};
++
+ &wifi {
+ 	status = "okay";
+ 
+-	qcom,ath11k-fw-memory-mode = <1>;
++	qcom,ath11k-fw-memory-mode = <2>;
+ };
+ 
+ &qusb_phy_0 {
+-- 
+2.56.1
+

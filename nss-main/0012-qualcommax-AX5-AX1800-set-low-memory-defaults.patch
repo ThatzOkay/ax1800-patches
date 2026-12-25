@@ -1,0 +1,44 @@
+From 17788d329175ed470beb0d9a0c81842d7c9eec74 Mon Sep 17 00:00:00 2001
+From: Kayori <noduhgamingxd@gmail.com>
+Date: Fri, 25 Dec 2026 00:37:05 +0100
+Subject: [PATCH 12/14] qualcommax: AX5/AX1800: set low-memory defaults
+
+---
+ .../etc/uci-defaults/16_ax1800_memory         | 25 +++++++++++++++++++
+ 1 file changed, 25 insertions(+)
+ create mode 100644 target/linux/qualcommax/ipq60xx/base-files/etc/uci-defaults/16_ax1800_memory
+
+diff --git a/target/linux/qualcommax/ipq60xx/base-files/etc/uci-defaults/16_ax1800_memory b/target/linux/qualcommax/ipq60xx/base-files/etc/uci-defaults/16_ax1800_memory
+new file mode 100644
+index 0000000000..9a6a7a6ba9
+--- /dev/null
++++ b/target/linux/qualcommax/ipq60xx/base-files/etc/uci-defaults/16_ax1800_memory
+@@ -0,0 +1,25 @@
++#!/bin/sh
++# Settings for the 256 MB Redmi AX5 and Xiaomi AX1800.
++
++. /lib/functions.sh
++
++case "$(board_name)" in
++redmi,ax5|\
++xiaomi,ax1800)
++	# Keep the reserve the stock firmware keeps, not 16 MiB.
++	echo 'vm.min_free_kbytes=8192' > /etc/sysctl.d/90-min-free.conf
++
++	# The default NSS pools run the board out of memory. A Wi-Fi payload
++	# pool of 0 is refused by the firmware.
++	if uci -q get nss-wifi.general >/dev/null &&
++	   ! uci -q get nss-wifi.general.param >/dev/null; then
++		for p in pool_size=4096 pool_low=512 payloads=2048 \
++			 radio_bufs=1024 pbuf_bytes=1400000; do
++			uci add_list nss-wifi.general.param="$p"
++		done
++		uci commit nss-wifi
++	fi
++	;;
++esac
++
++exit 0
+-- 
+2.56.1
+

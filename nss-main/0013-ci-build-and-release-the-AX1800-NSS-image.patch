@@ -1,0 +1,171 @@
+From b428e9b7ad4f3a15955e3118dd32fe73e18d9036 Mon Sep 17 00:00:00 2001
+From: Kayori <noduhgamingxd@gmail.com>
+Date: Fri, 25 Dec 2026 00:43:35 +0100
+Subject: [PATCH 13/14] ci: build and release the AX1800 NSS image
+
+---
+ .github/ax1800/config.seed           | 54 ++++++++++++++++++++
+ .github/ax1800/feeds.conf            |  6 +++
+ .github/workflows/ax1800-release.yml | 76 ++++++++++++++++++++++++++++
+ 3 files changed, 136 insertions(+)
+ create mode 100644 .github/ax1800/config.seed
+ create mode 100644 .github/ax1800/feeds.conf
+ create mode 100644 .github/workflows/ax1800-release.yml
+
+diff --git a/.github/ax1800/config.seed b/.github/ax1800/config.seed
+new file mode 100644
+index 0000000000..ec6db43ff4
+--- /dev/null
++++ b/.github/ax1800/config.seed
+@@ -0,0 +1,54 @@
++CONFIG_TARGET_qualcommax=y
++CONFIG_TARGET_qualcommax_ipq60xx=y
++CONFIG_TARGET_qualcommax_ipq60xx_DEVICE_xiaomi_ax1800=y
++CONFIG_ATH11K_NSS_WIFI=y
++CONFIG_OPENSSL_ENGINE=y
++CONFIG_OPENSSL_WITH_ASM=y
++CONFIG_OPENSSL_WITH_CHACHA_POLY1305=y
++CONFIG_OPENSSL_WITH_CMS=y
++CONFIG_OPENSSL_WITH_DEPRECATED=y
++CONFIG_OPENSSL_WITH_ERROR_MESSAGES=y
++CONFIG_OPENSSL_WITH_IDEA=y
++CONFIG_OPENSSL_WITH_MDC2=y
++CONFIG_OPENSSL_WITH_PSK=y
++CONFIG_OPENSSL_WITH_SEED=y
++CONFIG_OPENSSL_WITH_SRP=y
++CONFIG_OPENSSL_WITH_TLS13=y
++CONFIG_OPENSSL_WITH_WHIRLPOOL=y
++CONFIG_PACKAGE_cgi-io=y
++CONFIG_PACKAGE_kmod-nft-bridge=y
++CONFIG_PACKAGE_kmod-nss-wifi-drv=y
++CONFIG_PACKAGE_libiwinfo=y
++CONFIG_PACKAGE_libiwinfo-data=y
++CONFIG_PACKAGE_liblucihttp=y
++CONFIG_PACKAGE_liblucihttp-ucode=y
++CONFIG_PACKAGE_libopenssl=y
++CONFIG_PACKAGE_libopenssl-conf=y
++CONFIG_PACKAGE_libopenssl-legacy=y
++CONFIG_PACKAGE_luci=y
++CONFIG_PACKAGE_luci-app-firewall=y
++CONFIG_PACKAGE_luci-app-package-manager=y
++CONFIG_PACKAGE_luci-base=y
++CONFIG_PACKAGE_luci-lib-uqr=y
++CONFIG_PACKAGE_luci-light=y
++CONFIG_PACKAGE_luci-mod-admin-full=y
++CONFIG_PACKAGE_luci-mod-network=y
++CONFIG_PACKAGE_luci-mod-status=y
++CONFIG_PACKAGE_luci-mod-system=y
++CONFIG_PACKAGE_luci-proto-ipv6=y
++CONFIG_PACKAGE_luci-proto-ppp=y
++CONFIG_PACKAGE_luci-theme-bootstrap=y
++CONFIG_PACKAGE_nss-firmware=y
++CONFIG_PACKAGE_nss-firmware-ipq60xx=y
++CONFIG_PACKAGE_rpcd=y
++CONFIG_PACKAGE_rpcd-mod-file=y
++CONFIG_PACKAGE_rpcd-mod-iwinfo=y
++CONFIG_PACKAGE_rpcd-mod-luci=y
++CONFIG_PACKAGE_rpcd-mod-rrdns=y
++CONFIG_PACKAGE_rpcd-mod-ucode=y
++CONFIG_PACKAGE_ucode-mod-html=y
++CONFIG_PACKAGE_ucode-mod-log=y
++CONFIG_PACKAGE_uhttpd=y
++CONFIG_PACKAGE_uhttpd-mod-ubus=y
++# CONFIG_PACKAGE_wpad-basic-mbedtls is not set
++CONFIG_PACKAGE_wpad-openssl=y
+diff --git a/.github/ax1800/feeds.conf b/.github/ax1800/feeds.conf
+new file mode 100644
+index 0000000000..a1cf043e59
+--- /dev/null
++++ b/.github/ax1800/feeds.conf
+@@ -0,0 +1,6 @@
++src-git-full packages https://git.openwrt.org/feed/packages.git^58bf5fea64eb187bb616ee52ac44763f4a480886
++src-git-full luci https://git.openwrt.org/project/luci.git^321911792573c41f443e99a77849e68f1b7146c9
++src-git-full routing https://git.openwrt.org/feed/routing.git^e6ce3af430da766998bcc8c4f6126e2892f60743
++src-git-full telephony https://git.openwrt.org/feed/telephony.git^06feffc2c154993f555b43756ef7db6dd7e58225
++src-git-full video https://github.com/openwrt/video.git^dcc17f1e849233246aac8f3233e0a2e04213f993
++src-git-full nss https://github.com/JuliusBairaktaris/nss-packages.git^1f60d7e9409930bbd298eae1831c5b76d21eb1d2
+diff --git a/.github/workflows/ax1800-release.yml b/.github/workflows/ax1800-release.yml
+new file mode 100644
+index 0000000000..5c1a83a1d8
+--- /dev/null
++++ b/.github/workflows/ax1800-release.yml
+@@ -0,0 +1,76 @@
++name: AX1800 NSS release
++
++# Builds the Xiaomi AX1800 image and publishes it as a GitHub release on every
++# push to the branch.
++
++on:
++  push:
++    branches:
++      - ax1800-nss-main
++  workflow_dispatch:
++
++permissions:
++  contents: write
++
++concurrency:
++  group: ax1800-release
++  cancel-in-progress: true
++
++jobs:
++  build:
++    if: github.ref == 'refs/heads/ax1800-nss-main'
++    runs-on: ubuntu-24.04
++    timeout-minutes: 360
++
++    steps:
++      - name: Free disk space
++        run: sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL
++
++      - name: Install build dependencies
++        run: |
++          sudo apt-get update
++          sudo apt-get install -y build-essential clang flex bison g++ gawk \
++            gcc-multilib gettext git libncurses-dev libssl-dev \
++            python3-setuptools rsync swig unzip zlib1g-dev file wget
++
++      - name: Checkout
++        uses: actions/checkout@v6
++        with:
++          fetch-depth: 0
++
++      - name: Feeds
++        run: |
++          cp .github/ax1800/feeds.conf feeds.conf
++          ./scripts/feeds update -a
++          ./scripts/feeds install -a
++
++      - name: Configure
++        run: |
++          cp .github/ax1800/config.seed .config
++          make defconfig
++          grep -q '^CONFIG_TARGET_qualcommax_ipq60xx_DEVICE_xiaomi_ax1800=y' .config
++          grep -q '^CONFIG_PACKAGE_kmod-nss-wifi-drv=y' .config
++
++      - name: Download sources
++        run: make -j8 download
++
++      - name: Build
++        run: make -j"$(nproc)" || make -j1 V=s
++
++      - name: Publish release
++        env:
++          GH_TOKEN: ${{ github.token }}
++        run: |
++          cd bin/targets/qualcommax/ipq60xx
++          tag="ax1800-$(date -u +%Y%m%d)-${GITHUB_RUN_NUMBER}"
++          cat > notes.md <<NOTES
++          Experimental OpenWrt build for the Xiaomi AX1800 with NSS Wi-Fi offload,
++          from commit ${GITHUB_SHA}.
++
++          Not an official OpenWrt release. Flashing it can leave a router that
++          needs serial or TFTP recovery. Wi-Fi is off until you enable it.
++          NSS throughput and long uptime are untested.
++          NOTES
++          gh release create "$tag" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
++            --prerelease --title "$tag" --notes-file notes.md \
++            *xiaomi_ax1800* sha256sums
+-- 
+2.56.1
+

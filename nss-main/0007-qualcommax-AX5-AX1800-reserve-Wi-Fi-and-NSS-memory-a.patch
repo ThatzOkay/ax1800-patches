@@ -1,0 +1,40 @@
+From 618a3a79192b907c3d1d0850341a290f2a768534 Mon Sep 17 00:00:00 2001
+From: Kayori <noduhgamingxd@gmail.com>
+Date: Thu, 24 Dec 2026 23:29:09 +0100
+Subject: [PATCH 07/14] qualcommax: AX5/AX1800: reserve Wi-Fi and NSS memory as
+ stock does
+
+---
+ target/linux/qualcommax/dts/ipq6018-xiaomi.dtsi | 15 ++++++++-------
+ 1 file changed, 8 insertions(+), 7 deletions(-)
+
+diff --git a/target/linux/qualcommax/dts/ipq6018-xiaomi.dtsi b/target/linux/qualcommax/dts/ipq6018-xiaomi.dtsi
+index 1374e3be17..47eb239ecb 100644
+--- a/target/linux/qualcommax/dts/ipq6018-xiaomi.dtsi
++++ b/target/linux/qualcommax/dts/ipq6018-xiaomi.dtsi
+@@ -233,14 +233,15 @@
+ 
+ &q6_region {
+ 	/*
+-	 * Stock runs FW memory mode 2 (qcom,tgt-mem-mode = <2>, the 256 MB
+-	 * profile) with a 40 MiB wcnss region, followed by q6_etr_dump, rsvd1
+-	 * and rsvd2 (1 MiB each): 43 MiB in total, up to 0x4d5fffff. Reserve
+-	 * 49 MiB, which is 6 MiB more than stock. ipq6018.dtsi reserves 85 MiB,
+-	 * and mode 1 (the 512 MB profile) needs 55 MiB, which leaves too little
+-	 * of the 256 MB for Linux.
++	 * Match stock: wcnss 40 MiB plus q6_etr_dump, rsvd1 and rsvd2
++	 * (1 MiB each), up to 0x4d5fffff.
+ 	 */
+-	reg = <0x0 0x4ab00000 0x0 0x3100000>;
++	reg = <0x0 0x4ab00000 0x0 0x2b00000>;
++};
++
++&nss_region {
++	/* Stock reserves 8 MiB for the NSS core on this 256 MB board. */
++	reg = <0x0 0x40000000 0x0 0x800000>;
+ };
+ 
+ &wifi {
+-- 
+2.56.1
+

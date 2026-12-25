@@ -1,0 +1,135 @@
+From b5ac929fe5a4b2f5b82188dddb42019cfa95887f Mon Sep 17 00:00:00 2001
+From: Kayori <noduhgamingxd@gmail.com>
+Date: Tue, 22 Dec 2026 23:59:48 +0100
+Subject: [PATCH 04/14] mac80211: ath11k: make the RXDMA ring sizes
+ configurable via DT
+
+ath11k allocates 4096 RX buffers for the RXDMA buffer ring and another 4096 for the monitor buffer ring per radio. On a 256 MB device such as the Xiaomi AX1800 that leaves too little free memory: hostapd was OOM-killed a few minutes after the APs came up. Unloading ath11k freed about 82 MB, and with the two rings cut down the driver costs about 42 MB.
+
+Stock sizes the rings at 1024 and 128 entries for the IPQ6018 (dp_rxdma_buf_ring and dp_rxdma_monitor_buf_ring in QCA6018_i.ini).
+
+Add the optional DT properties qcom,ath11k-rxdma-buf-ring-size and qcom,ath11k-rxdma-mon-buf-ring-size. Values must be a power of two between 128 and the current default of 4096. Without the properties nothing changes, so other boards are not affected. Set them to the stock values on the Xiaomi boards.
+---
+ ...rxdma-ring-sizes-configurable-via-DT.patch | 92 +++++++++++++++++++
+ .../arm64/boot/dts/qcom/ipq6018-xiaomi.dtsi   |  6 ++
+ 2 files changed, 98 insertions(+)
+ create mode 100644 package/kernel/mac80211/patches/ath11k/950-ath11k-make-rxdma-ring-sizes-configurable-via-DT.patch
+
+diff --git a/package/kernel/mac80211/patches/ath11k/950-ath11k-make-rxdma-ring-sizes-configurable-via-DT.patch b/package/kernel/mac80211/patches/ath11k/950-ath11k-make-rxdma-ring-sizes-configurable-via-DT.patch
+new file mode 100644
+index 0000000000..d33000a810
+--- /dev/null
++++ b/package/kernel/mac80211/patches/ath11k/950-ath11k-make-rxdma-ring-sizes-configurable-via-DT.patch
+@@ -0,0 +1,92 @@
++From: Kayori <noduhgamingxd@gmail.com>
++Subject: [PATCH] ath11k: make the RXDMA buffer ring sizes configurable via DT
++
++ath11k allocates 4096 RX buffers for the RXDMA buffer ring and another 4096
++for the monitor buffer ring per radio, which costs tens of MB of host
++memory. On a 256 MB device such as the Xiaomi AX1800 this leaves too little
++free memory and hostapd gets OOM-killed shortly after the APs come up.
++
++Stock firmware sizes these rings at 1024 and 128 entries for the IPQ6018
++(dp_rxdma_buf_ring and dp_rxdma_monitor_buf_ring in QCA6018_i.ini).
++
++Add the optional DT properties qcom,ath11k-rxdma-buf-ring-size and
++qcom,ath11k-rxdma-mon-buf-ring-size. Values must be a power of two between
++128 and the current default (4096). Without the properties nothing changes.
++
++Signed-off-by: Kayori <noduhgamingxd@gmail.com>
++---
++--- a/drivers/net/wireless/ath/ath11k/core.c
+++++ b/drivers/net/wireless/ath/ath11k/core.c
++@@ -2635,6 +2635,7 @@ static int ath11k_init_hw_params(struct
++ {
++ 	const struct ath11k_hw_params *hw_params = NULL;
++ 	u32 fw_mem_mode;
+++	u32 ring_size;
++ 	int i, ret;
++ 
++ 	for (i = 0; i < ARRAY_SIZE(ath11k_hw_params); i++) {
++@@ -2651,6 +2652,33 @@ static int ath11k_init_hw_params(struct
++ 
++ 	ab->hw_params = *hw_params;
++ 
+++	ab->hw_params.rxdma_buf_ring_size = DP_RXDMA_BUF_RING_SIZE;
+++	ab->hw_params.rxdma_mon_buf_ring_size = DP_RXDMA_MONITOR_BUF_RING_SIZE;
+++
+++	ret = of_property_read_u32(ab->dev->of_node,
+++				   "qcom,ath11k-rxdma-buf-ring-size",
+++				   &ring_size);
+++	if (!ret) {
+++		if (is_power_of_2(ring_size) && ring_size >= 128 &&
+++		    ring_size <= DP_RXDMA_BUF_RING_SIZE)
+++			ab->hw_params.rxdma_buf_ring_size = ring_size;
+++		else
+++			ath11k_info(ab, "Invalid RXDMA buffer ring size: %u\n",
+++				    ring_size);
+++	}
+++
+++	ret = of_property_read_u32(ab->dev->of_node,
+++				   "qcom,ath11k-rxdma-mon-buf-ring-size",
+++				   &ring_size);
+++	if (!ret) {
+++		if (is_power_of_2(ring_size) && ring_size >= 128 &&
+++		    ring_size <= DP_RXDMA_MONITOR_BUF_RING_SIZE)
+++			ab->hw_params.rxdma_mon_buf_ring_size = ring_size;
+++		else
+++			ath11k_info(ab, "Invalid RXDMA monitor buffer ring size: %u\n",
+++				    ring_size);
+++	}
+++
++ 	ret = of_property_read_u32(ab->dev->of_node,
++ 				   "qcom,ath11k-fw-memory-mode",
++ 				   &fw_mem_mode);
++--- a/drivers/net/wireless/ath/ath11k/dp_rx.c
+++++ b/drivers/net/wireless/ath/ath11k/dp_rx.c
++@@ -578,7 +578,7 @@ static int ath11k_dp_rx_pdev_srng_alloc(
++ 	ret = ath11k_dp_srng_setup(ar->ab,
++ 				   &dp->rx_refill_buf_ring.refill_buf_ring,
++ 				   HAL_RXDMA_BUF, 0,
++-				   dp->mac_id, DP_RXDMA_BUF_RING_SIZE);
+++				   dp->mac_id, ab->hw_params.rxdma_buf_ring_size);
++ 	if (ret) {
++ 		ath11k_warn(ar->ab, "failed to setup rx_refill_buf_ring\n");
++ 		return ret;
++@@ -636,7 +636,7 @@ static int ath11k_dp_rx_pdev_srng_alloc(
++ 	ret = ath11k_dp_srng_setup(ar->ab,
++ 				   &dp->rxdma_mon_buf_ring.refill_buf_ring,
++ 				   HAL_RXDMA_MONITOR_BUF, 0, dp->mac_id,
++-				   DP_RXDMA_MONITOR_BUF_RING_SIZE);
+++				   ab->hw_params.rxdma_mon_buf_ring_size);
++ 	if (ret) {
++ 		ath11k_warn(ar->ab,
++ 			    "failed to setup HAL_RXDMA_MONITOR_BUF\n");
++--- a/drivers/net/wireless/ath/ath11k/hw.h
+++++ b/drivers/net/wireless/ath/ath11k/hw.h
++@@ -198,6 +198,8 @@ struct ath11k_hw_params {
++ 	int fw_mem_mode;
++ 	u32 num_vdevs;
++ 	u32 num_peers;
+++	u32 rxdma_buf_ring_size;
+++	u32 rxdma_mon_buf_ring_size;
++ 	bool supports_suspend;
++ 	u32 hal_desc_sz;
++ 	bool supports_regdb;
+diff --git a/target/linux/qualcommax/files/arch/arm64/boot/dts/qcom/ipq6018-xiaomi.dtsi b/target/linux/qualcommax/files/arch/arm64/boot/dts/qcom/ipq6018-xiaomi.dtsi
+index d0c360423e..d64821bc7a 100644
+--- a/target/linux/qualcommax/files/arch/arm64/boot/dts/qcom/ipq6018-xiaomi.dtsi
++++ b/target/linux/qualcommax/files/arch/arm64/boot/dts/qcom/ipq6018-xiaomi.dtsi
+@@ -242,6 +242,12 @@
+ 	status = "okay";
+ 
+ 	qcom,ath11k-fw-memory-mode = <2>;
++	/*
++	 * Stock sizes these rings at 1024 and 128 (QCA6018_i.ini). The ath11k
++	 * defaults of 4096 each leave too little of the 256 MB free.
++	 */
++	qcom,ath11k-rxdma-buf-ring-size = <1024>;
++	qcom,ath11k-rxdma-mon-buf-ring-size = <128>;
+ };
+ 
+ &qusb_phy_0 {
+-- 
+2.56.1
+
