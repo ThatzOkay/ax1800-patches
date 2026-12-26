@@ -1,7 +1,7 @@
 From 0c0f53fbe0b19b813956ab19b0dca7b43c777c4f Mon Sep 17 00:00:00 2001
 From: Kayori <noduhgamingxd@gmail.com>
 Date: Fri, 18 Dec 2026 13:38:58 +0100
-Subject: [PATCH 02/14] qualcommax: ipq60xx: add Redmi AX5 and Xiaomi AX1800
+Subject: [PATCH 02/16] qualcommax: ipq60xx: add Redmi AX5 and Xiaomi AX1800
  device trees
 
 Add the shared ipq6018-xiaomi.dtsi plus device trees for the Redmi AX5
@@ -318,5 +318,5 @@ index 0000000000..24f4df0091
 +	status = "ok";
 +};
 -- 
-2.56.1
+2.98.0
 

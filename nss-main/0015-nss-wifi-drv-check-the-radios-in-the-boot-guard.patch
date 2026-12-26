@@ -1,0 +1,173 @@
+From b6f836e98b519a6fe2b0c8af81a0dc6a54295672 Mon Sep 17 00:00:00 2001
+From: Kayori <noduhgamingxd@gmail.com>
+Date: Sat, 26 Dec 2026 02:03:33 +0100
+Subject: [PATCH 15/16] nss-wifi-drv: check the radios in the boot guard
+
+The guard cleared its mark once the board had stayed up for two minutes,
+so a boot with refused radios passed and was tried again every time. It
+also marked every boot in advance, so an early reboot turned the offload
+off.
+
+Judge the radios instead: after two minutes, check that a phy exists,
+that the NSS firmware started every instance and that ath11k logged no
+refusal. Write /etc/nss-wifi.failed only when that fails.
+
+A bring-up that hangs the board is now retried on every boot.
+---
+ .github/workflows/ax1800-release.yml          |  4 +-
+ .../kernel/nss-wifi-drv/files/nss-wifi.init   | 68 ++++++++++++-------
+ 2 files changed, 45 insertions(+), 27 deletions(-)
+
+diff --git a/.github/workflows/ax1800-release.yml b/.github/workflows/ax1800-release.yml
+index 2100f91471..f3a65d678c 100644
+--- a/.github/workflows/ax1800-release.yml
++++ b/.github/workflows/ax1800-release.yml
+@@ -71,8 +71,8 @@ jobs:
+           needs serial or TFTP recovery. Wi-Fi is off until you enable it.
+           NSS throughput and long uptime are untested.
+ 
+-          Do not reboot within two minutes of NSS starting: it then stays off
+-          until /etc/nss-wifi.pending is removed.
++          If the radios fail to start with NSS it is turned off until
++          /etc/nss-wifi.failed is removed; reboot to get Wi-Fi back without it.
+           NOTES
+           gh release create "$tag" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
+             --prerelease --title "$tag" --notes-file notes.md \
+diff --git a/package/kernel/nss-wifi-drv/files/nss-wifi.init b/package/kernel/nss-wifi-drv/files/nss-wifi.init
+index 4be37341d6..a8705efe7f 100755
+--- a/package/kernel/nss-wifi-drv/files/nss-wifi.init
++++ b/package/kernel/nss-wifi-drv/files/nss-wifi.init
+@@ -14,14 +14,15 @@
+ # Anything else loads the driver exactly as an image without this package
+ # would. A failure once the radios have probed for the offload leaves Wi-Fi
+ # down until the next boot. Wired networking never depends on either path.
+-# A bring-up the board did not survive is not tried again until
+-# /etc/nss-wifi.pending is removed; the setting itself is left alone.
++# A bring-up that left the radios unusable is not tried again until
++# /etc/nss-wifi.failed is removed; the setting itself is left alone.
+ 
+ START=19
+ USE_PROCD=1
+ 
+-# Present from the start of a bring-up until the board has survived it.
+-PENDING=/etc/nss-wifi.pending
++# Written only when a bring-up failed, never ahead of one, so a reboot at any
++# moment leaves the offload on.
++FAILED=/etc/nss-wifi.failed
+ 
+ wifi_load_host() {
+ 	modprobe ath11k 2>/dev/null
+@@ -29,16 +30,36 @@ wifi_load_host() {
+ 	modprobe ath11k_pci 2>/dev/null
+ }
+ 
++# Why the radios are not usable, from what wifili_start reported and what the
++# WLAN driver has logged since; prints nothing when they are fine. A radio
++# disabled in the configuration is not a fault, so no interface is asked for.
++radio_fault() {
++	ls /sys/class/ieee80211/phy* >/dev/null 2>&1 || {
++		echo "no radio is left"
++		return
++	}
++	echo "$1" | grep -q '^instance: .* rc 0$' || {
++		echo "the NSS firmware started no radio"
++		return
++	}
++	echo "$1" | grep -q '^instance: .* rc -' && {
++		echo "the NSS firmware refused a radio"
++		return
++	}
++	dmesg | grep -qE 'ath11k.*(to the NSS firmware: -|NSS firmware would not take)' &&
++		echo "ath11k could not hand a radio to the NSS firmware"
++}
++
+ start_service() {
+-	local dev dir fw i param qcn want
++	local dev dir fw i param qcn report want
+ 
+ 	[ "$(uci -q get nss-wifi.general.offload)" = "1" ] || {
+ 		wifi_load_host
+ 		return 0
+ 	}
+ 
+-	[ -e "$PENDING" ] && {
+-		logger -t nss-wifi "offload skipped: $(cat "$PENDING"); rm $PENDING to try again"
++	[ -e "$FAILED" ] && {
++		logger -t nss-wifi "offload skipped: $(cat "$FAILED"); rm $FAILED to try again"
+ 		wifi_load_host
+ 		return 0
+ 	}
+@@ -51,12 +72,6 @@ start_service() {
+ 		return 0
+ 	}
+ 
+-	# Marked before anything is tried, and cleared only once the board
+-	# has survived the bring-up. A bring-up that hangs the board therefore
+-	# costs one boot, not every boot after it.
+-	echo "the last bring-up did not complete" > "$PENDING"
+-	sync
+-
+ 	modprobe nss-wifi-drv 2>/dev/null
+ 
+ 	# The radios are handed over below, so a board whose device tree
+@@ -64,7 +79,6 @@ start_service() {
+ 	dir=$(ls -d /sys/kernel/debug/*.nss 2>/dev/null | head -1)
+ 	[ -n "$dir" ] || {
+ 		logger -t nss-wifi "no NSS core to boot, staying on the host path"
+-		rm -f "$PENDING"
+ 		wifi_load_host
+ 		return 0
+ 	}
+@@ -85,7 +99,6 @@ start_service() {
+ 	modprobe ath11k 2>/dev/null
+ 	if ! echo 1 > /sys/module/ath11k/parameters/nss_offload 2>/dev/null; then
+ 		logger -t nss-wifi "ath11k has no offload parameter, staying on the host path"
+-		rm -f "$PENDING"
+ 		wifi_load_host
+ 		return 0
+ 	fi
+@@ -118,26 +131,31 @@ start_service() {
+ 	sleep 3
+ 
+ 	echo 1 > "$dir/boot" || {
+-		echo "the NSS core would not boot" > "$PENDING"
++		echo "the NSS core would not boot" > "$FAILED"
+ 		logger -t nss-wifi "the NSS core would not boot"
+ 		return 0
+ 	}
+-	cat "$dir/wifili_start" | logger -t nss-wifi
++	report=$(cat "$dir/wifili_start")
++	echo "$report" | logger -t nss-wifi
+ 
+ 	[ "$(cat "$dir/boot")" = "1" ] || {
+-		echo "the NSS core did not stay up" > "$PENDING"
++		echo "the NSS core did not stay up" > "$FAILED"
+ 		logger -t nss-wifi "the NSS core did not stay up"
+ 		return 0
+ 	}
+ 
+-	# Cleared only once the board has been up long enough to have survived
+-	# the bring-up, not when the core reports itself started: a hang
+-	# arrives after that, and clearing before it turns one bad boot into
+-	# every boot.
++	# Judged once the access points have had time to start, which is when
++	# ath11k hands them to the firmware. A board whose radios are dead by
++	# then is marked, so the next boot takes the host path.
+ 	(sleep 120
+-	 rm -f "$PENDING"
+-	 sync
+-	 logger -t nss-wifi "bring-up survived, offload stays on for the next boot") &
++	 why=$(radio_fault "$report")
++	 if [ -n "$why" ]; then
++		echo "$why" > "$FAILED"
++		sync
++		logger -t nss-wifi -p daemon.err "$why: reboot to get Wi-Fi back without the offload"
++	 else
++		logger -t nss-wifi "radios are up with the offload"
++	 fi) &
+ }
+ 
+ stop_service() {
+-- 
+2.98.0
+

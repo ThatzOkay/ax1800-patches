@@ -1,7 +1,7 @@
 From 3d551f6de2777a7494218791a1d94cb50ddd5ee9 Mon Sep 17 00:00:00 2001
 From: Kayori <noduhgamingxd@gmail.com>
 Date: Thu, 24 Dec 2026 23:38:31 +0100
-Subject: [PATCH 08/14] mac80211: ath11k: smaller TX completion and monitor
+Subject: [PATCH 08/16] mac80211: ath11k: smaller TX completion and monitor
  rings
 
 ---
@@ -43,5 +43,5 @@ index 0000000000..977e2b0a3a
 + 
 + #define DP_RX_RELEASE_RING_NUM	3
 -- 
-2.56.1
+2.98.0
 

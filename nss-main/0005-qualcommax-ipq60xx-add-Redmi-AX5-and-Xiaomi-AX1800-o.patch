@@ -1,7 +1,7 @@
 From 878d5416421b2f2e0c39cf97f4508dc6a5c7ae59 Mon Sep 17 00:00:00 2001
 From: Kayori <noduhgamingxd@gmail.com>
 Date: Thu, 24 Dec 2026 21:36:26 +0100
-Subject: [PATCH 05/14] qualcommax: ipq60xx: add Redmi AX5 and Xiaomi AX1800 on
+Subject: [PATCH 05/16] qualcommax: ipq60xx: add Redmi AX5 and Xiaomi AX1800 on
  qca_edma/qca_ppe
 
 ---
@@ -604,5 +604,5 @@ index c364698724..ccf2e46c2f 100644
  		;;
  	yuncore,fap650)
 -- 
-2.56.1
+2.98.0
 

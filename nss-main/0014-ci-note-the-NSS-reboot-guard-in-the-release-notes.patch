@@ -1,7 +1,7 @@
 From fb297c7b4a2d61e30df867c19d03b9da47d4daa3 Mon Sep 17 00:00:00 2001
 From: Kayori <noduhgamingxd@gmail.com>
 Date: Fri, 25 Dec 2026 00:49:44 +0100
-Subject: [PATCH 14/14] ci: note the NSS reboot guard in the release notes
+Subject: [PATCH 14/16] ci: note the NSS reboot guard in the release notes
 
 ---
  .github/workflows/ax1800-release.yml | 3 +++
@@ -22,5 +22,5 @@ index 5c1a83a1d8..2100f91471 100644
            gh release create "$tag" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
              --prerelease --title "$tag" --notes-file notes.md \
 -- 
-2.56.1
+2.98.0
 

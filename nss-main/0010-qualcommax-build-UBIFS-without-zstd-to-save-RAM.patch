@@ -1,7 +1,7 @@
 From 80b1e455acef28fe8c57c1f67d990f10d2ff155c Mon Sep 17 00:00:00 2001
 From: Kayori <noduhgamingxd@gmail.com>
 Date: Fri, 25 Dec 2026 00:37:04 +0100
-Subject: [PATCH 10/14] qualcommax: build UBIFS without zstd to save RAM
+Subject: [PATCH 10/16] qualcommax: build UBIFS without zstd to save RAM
 
 ---
  target/linux/qualcommax/config-6.18 | 1 +
@@ -17,5 +17,5 @@ index 399c5bc8b8..5e5c2ed4e8 100644
  CONFIG_ZSTD_DECOMPRESS=y
 +# CONFIG_UBIFS_FS_ZSTD is not set
 -- 
-2.56.1
+2.98.0
 

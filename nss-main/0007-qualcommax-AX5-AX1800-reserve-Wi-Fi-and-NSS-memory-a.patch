@@ -1,7 +1,7 @@
 From 618a3a79192b907c3d1d0850341a290f2a768534 Mon Sep 17 00:00:00 2001
 From: Kayori <noduhgamingxd@gmail.com>
 Date: Thu, 24 Dec 2026 23:29:09 +0100
-Subject: [PATCH 07/14] qualcommax: AX5/AX1800: reserve Wi-Fi and NSS memory as
+Subject: [PATCH 07/16] qualcommax: AX5/AX1800: reserve Wi-Fi and NSS memory as
  stock does
 
 ---
@@ -36,5 +36,5 @@ index 1374e3be17..47eb239ecb 100644
  
  &wifi {
 -- 
-2.56.1
+2.98.0
 

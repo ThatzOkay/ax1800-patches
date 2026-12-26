@@ -1,7 +1,7 @@
 From b5ac929fe5a4b2f5b82188dddb42019cfa95887f Mon Sep 17 00:00:00 2001
 From: Kayori <noduhgamingxd@gmail.com>
 Date: Tue, 22 Dec 2026 23:59:48 +0100
-Subject: [PATCH 04/14] mac80211: ath11k: make the RXDMA ring sizes
+Subject: [PATCH 04/16] mac80211: ath11k: make the RXDMA ring sizes
  configurable via DT
 
 ath11k allocates 4096 RX buffers for the RXDMA buffer ring and another 4096 for the monitor buffer ring per radio. On a 256 MB device such as the Xiaomi AX1800 that leaves too little free memory: hostapd was OOM-killed a few minutes after the APs came up. Unloading ath11k freed about 82 MB, and with the two rings cut down the driver costs about 42 MB.
@@ -131,5 +131,5 @@ index d0c360423e..d64821bc7a 100644
  
  &qusb_phy_0 {
 -- 
-2.56.1
+2.98.0
 

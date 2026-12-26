@@ -1,0 +1,35 @@
+From c26bac1ad16ef1389da0aacd3cdbd159eac533fb Mon Sep 17 00:00:00 2001
+From: Kayori <noduhgamingxd@gmail.com>
+Date: Sat, 26 Dec 2026 17:16:04 +0100
+Subject: [PATCH 16/16] qualcommax: AX5/AX1800: include kmod-veth
+
+unifi-openwrt depends on it, and a kernel module from the official feeds cannot be installed on this kernel.
+---
+ target/linux/qualcommax/image/ipq60xx.mk | 4 ++--
+ 1 file changed, 2 insertions(+), 2 deletions(-)
+
+diff --git a/target/linux/qualcommax/image/ipq60xx.mk b/target/linux/qualcommax/image/ipq60xx.mk
+index 7fe73dbe1e..54f267de50 100644
+--- a/target/linux/qualcommax/image/ipq60xx.mk
++++ b/target/linux/qualcommax/image/ipq60xx.mk
+@@ -412,7 +412,7 @@ define Device/redmi_ax5
+ 	PAGESIZE := 2048
+ 	DEVICE_DTS_CONFIG := config@cp03-c1
+ 	SOC := ipq6018
+-	DEVICE_PACKAGES := ipq-wifi-redmi_ax5
++	DEVICE_PACKAGES := ipq-wifi-redmi_ax5 kmod-veth
+ endef
+ TARGET_DEVICES += redmi_ax5
+ 
+@@ -425,7 +425,7 @@ define Device/xiaomi_ax1800
+ 	PAGESIZE := 2048
+ 	DEVICE_DTS_CONFIG := config@cp03-c1
+ 	SOC := ipq6018
+-	DEVICE_PACKAGES := ipq-wifi-xiaomi_ax1800
++	DEVICE_PACKAGES := ipq-wifi-xiaomi_ax1800 kmod-veth
+ endef
+ TARGET_DEVICES += xiaomi_ax1800
+ 
+-- 
+2.98.0
+

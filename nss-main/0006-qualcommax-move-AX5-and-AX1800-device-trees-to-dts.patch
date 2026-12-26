@@ -1,7 +1,7 @@
 From 79f94864d7f473d9e7dc3b2894016c8768c0dc44 Mon Sep 17 00:00:00 2001
 From: Kayori <noduhgamingxd@gmail.com>
 Date: Thu, 24 Dec 2026 22:05:45 +0100
-Subject: [PATCH 06/14] qualcommax: move AX5 and AX1800 device trees to dts/
+Subject: [PATCH 06/16] qualcommax: move AX5 and AX1800 device trees to dts/
 
 ---
  .../{files/arch/arm64/boot/dts/qcom => dts}/ipq6018-ax1800.dts    | 0
@@ -25,5 +25,5 @@ similarity index 100%
 rename from target/linux/qualcommax/files/arch/arm64/boot/dts/qcom/ipq6018-xiaomi.dtsi
 rename to target/linux/qualcommax/dts/ipq6018-xiaomi.dtsi
 -- 
-2.56.1
+2.98.0
 

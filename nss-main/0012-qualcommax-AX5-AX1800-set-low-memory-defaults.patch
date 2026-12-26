@@ -1,7 +1,7 @@
 From 17788d329175ed470beb0d9a0c81842d7c9eec74 Mon Sep 17 00:00:00 2001
 From: Kayori <noduhgamingxd@gmail.com>
 Date: Fri, 25 Dec 2026 00:37:05 +0100
-Subject: [PATCH 12/14] qualcommax: AX5/AX1800: set low-memory defaults
+Subject: [PATCH 12/16] qualcommax: AX5/AX1800: set low-memory defaults
 
 ---
  .../etc/uci-defaults/16_ax1800_memory         | 25 +++++++++++++++++++
@@ -40,5 +40,5 @@ index 0000000000..9a6a7a6ba9
 +
 +exit 0
 -- 
-2.56.1
+2.98.0
 

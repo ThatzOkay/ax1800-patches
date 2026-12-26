@@ -1,7 +1,7 @@
 From 953a5a88e56aca7e2fa9ac49cec5808ee19cc4e1 Mon Sep 17 00:00:00 2001
 From: Kayori <noduhgamingxd@gmail.com>
 Date: Thu, 24 Dec 2026 21:34:42 +0100
-Subject: [PATCH 01/14] qualcommax: add NSS Wi-Fi offload from openwrt-ppe-nss
+Subject: [PATCH 01/16] qualcommax: add NSS Wi-Fi offload from openwrt-ppe-nss
 
 ---
  AGENTS.md                                     |   36 +
@@ -44891,5 +44891,5 @@ index 8998d6a881..0362dede06 100644
  	default y if !TOOLCHAINOPTS || GCC_USE_VERSION_15
 -	imply KERNEL_WERROR
 -- 
-2.56.1
+2.98.0
 

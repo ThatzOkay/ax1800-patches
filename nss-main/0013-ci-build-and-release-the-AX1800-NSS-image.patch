@@ -1,7 +1,7 @@
 From b428e9b7ad4f3a15955e3118dd32fe73e18d9036 Mon Sep 17 00:00:00 2001
 From: Kayori <noduhgamingxd@gmail.com>
 Date: Fri, 25 Dec 2026 00:43:35 +0100
-Subject: [PATCH 13/14] ci: build and release the AX1800 NSS image
+Subject: [PATCH 13/16] ci: build and release the AX1800 NSS image
 
 ---
  .github/ax1800/config.seed           | 54 ++++++++++++++++++++
@@ -167,5 +167,5 @@ index 0000000000..5c1a83a1d8
 +            --prerelease --title "$tag" --notes-file notes.md \
 +            *xiaomi_ax1800* sha256sums
 -- 
-2.56.1
+2.98.0
 

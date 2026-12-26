@@ -1,7 +1,7 @@
 From 14ff9199ca602f40065a255e51d451a7b3963b87 Mon Sep 17 00:00:00 2001
 From: Kayori <noduhgamingxd@gmail.com>
 Date: Fri, 25 Dec 2026 00:37:05 +0100
-Subject: [PATCH 11/14] qualcommax: AX5/AX1800: 1 MiB atomic DMA pools
+Subject: [PATCH 11/16] qualcommax: AX5/AX1800: 1 MiB atomic DMA pools
 
 ---
  target/linux/qualcommax/dts/ipq6018-xiaomi.dtsi | 2 +-
@@ -21,5 +21,5 @@ index 47eb239ecb..bb5e809210 100644
  
  	leds {
 -- 
-2.56.1
+2.98.0
 
