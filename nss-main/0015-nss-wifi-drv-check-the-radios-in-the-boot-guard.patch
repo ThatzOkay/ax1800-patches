@@ -1,7 +1,7 @@
 From b6f836e98b519a6fe2b0c8af81a0dc6a54295672 Mon Sep 17 00:00:00 2001
 From: Kayori <noduhgamingxd@gmail.com>
 Date: Sat, 26 Dec 2026 02:03:33 +0100
-Subject: [PATCH 15/16] nss-wifi-drv: check the radios in the boot guard
+Subject: [PATCH 15/18] nss-wifi-drv: check the radios in the boot guard
 
 The guard cleared its mark once the board had stayed up for two minutes,
 so a boot with refused radios passed and was tried again every time. It
