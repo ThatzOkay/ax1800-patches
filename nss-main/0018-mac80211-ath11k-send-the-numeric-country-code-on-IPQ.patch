@@ -1,7 +1,7 @@
-From 34526019028098d3f26e9c0d0d754dc70146cf5a Mon Sep 17 00:00:00 2001
+From ac401273006af6d18093eec0fe99784fded0432c Mon Sep 17 00:00:00 2001
 From: Kayori <noduhgamingxd@gmail.com>
 Date: Sun, 27 Dec 2026 18:49:38 +0100
-Subject: [PATCH 18/18] mac80211: ath11k: send the numeric country code on
+Subject: [PATCH 18/21] mac80211: ath11k: send the numeric country code on
  IPQ6018
 
 The IPQ6018 firmware answers an alpha2 country code with status 1 and keeps the US domain. With the ISO 3166-1 numeric code it switches to the matching rules.

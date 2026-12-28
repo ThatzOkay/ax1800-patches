@@ -1,0 +1,40 @@
+From fe8bb7e8e4be3d24c0015a7905768f9042bd8753 Mon Sep 17 00:00:00 2001
+From: Kayori <noduhgamingxd@gmail.com>
+Date: Mon, 28 Dec 2026 11:24:07 +0100
+Subject: [PATCH 19/21] qualcommax: drop the kernel 7.3 references from the NSS
+ import
+
+bpf-headers and the x86 testing kernel asked for 7.3, which has no kernel-7.3 file here, so the core package build failed.
+---
+ package/kernel/bpf-headers/Makefile | 2 +-
+ target/linux/x86/Makefile           | 1 -
+ 2 files changed, 1 insertion(+), 2 deletions(-)
+
+diff --git a/package/kernel/bpf-headers/Makefile b/package/kernel/bpf-headers/Makefile
+index 71cf7cee8b..e4e704c2b2 100644
+--- a/package/kernel/bpf-headers/Makefile
++++ b/package/kernel/bpf-headers/Makefile
+@@ -13,7 +13,7 @@ include $(INCLUDE_DIR)/kernel.mk
+ 
+ 
+ PKG_NAME:=linux
+-PKG_PATCHVER:=7.3
++PKG_PATCHVER:=6.18
+ 
+ # Manually include kernel version and hash from kernel details file
+ GENERIC_PLATFORM_DIR := $(CURDIR)/../../../target/linux/generic
+diff --git a/target/linux/x86/Makefile b/target/linux/x86/Makefile
+index 993d63082c..d79acb5345 100644
+--- a/target/linux/x86/Makefile
++++ b/target/linux/x86/Makefile
+@@ -11,7 +11,6 @@ FEATURES:=squashfs ext4 legacy-sdcard vdi vmdk vhdx pcmcia targz fpu boot-part r
+ SUBTARGETS:=generic legacy geode 64
+ 
+ KERNEL_PATCHVER:=6.18
+-KERNEL_TESTING_PATCHVER:=7.3
+ 
+ KERNELNAME:=bzImage
+ 
+-- 
+2.98.0
+

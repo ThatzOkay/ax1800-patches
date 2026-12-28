@@ -1,7 +1,7 @@
-From 953a5a88e56aca7e2fa9ac49cec5808ee19cc4e1 Mon Sep 17 00:00:00 2001
+From 9a1a739b29994bb84b182aa886adb54c6c6e3ddc Mon Sep 17 00:00:00 2001
 From: Kayori <noduhgamingxd@gmail.com>
 Date: Thu, 24 Dec 2026 21:34:42 +0100
-Subject: [PATCH 01/18] qualcommax: add NSS Wi-Fi offload from openwrt-ppe-nss
+Subject: [PATCH 01/21] qualcommax: add NSS Wi-Fi offload from openwrt-ppe-nss
 
 ---
  AGENTS.md                                     |   36 +
@@ -9,7 +9,6 @@ Subject: [PATCH 01/18] qualcommax: add NSS Wi-Fi offload from openwrt-ppe-nss
  include/image.mk                              |    2 +-
  include/kernel.mk                             |    2 +-
  .../uci-defaults/11_network-migrate-bridges   |   36 +
- package/devel/perf/Makefile                   |    3 +-
  package/kernel/bpf-headers/Makefile           |    3 +-
  package/kernel/linux/modules/block.mk         |    2 +-
  package/kernel/linux/modules/crypto.mk        |   43 +-
@@ -26,7 +25,7 @@ Subject: [PATCH 01/18] qualcommax: add NSS Wi-Fi offload from openwrt-ppe-nss
  package/kernel/linux/modules/usb.mk           |    9 +-
  package/kernel/linux/modules/video.mk         |    9 +-
  package/kernel/mac80211/Makefile              |    9 +
- package/kernel/mac80211/ath.mk                |   27 +-
+ package/kernel/mac80211/ath.mk                |   23 +-
  ...y-the-160-MHz-NSS-ratio-to-the-radio.patch |   86 +
  ...descriptor-waitqueue-once-per-device.patch |   72 +
  ...adios-when-a-firmware-recovery-fails.patch |   97 +
@@ -77,7 +76,6 @@ Subject: [PATCH 01/18] qualcommax: add NSS Wi-Fi offload from openwrt-ppe-nss
  ...d-this-side-s-own-4-address-stations.patch |  183 +
  ...ts-behind-4-address-peers-in-debugfs.patch |  243 +
  ...age-the-hosts-behind-4-address-peers.patch |  207 +
- .../120-cfg80211_allow_perm_addr_change.patch |   10 +-
  ...oad-on-AP_VLANs-opened-before-the-AP.patch |   51 +
  ...when-a-station-leaves-4-address-mode.patch |   33 +
  ...he-driver-after-one-used-in-software.patch |   30 +
@@ -118,7 +116,6 @@ Subject: [PATCH 01/18] qualcommax: add NSS Wi-Fi offload from openwrt-ppe-nss
  .../files/lib/netifd/netifd-wireless.sh       |   12 +-
  .../files/lib/netifd/wireless-device.uc       |   11 +-
  .../wifi-scripts/files/lib/netifd/wireless.uc |   12 +
- package/network/utils/linux-atm/Makefile      |   36 +-
  ...the-tools-the-kernel-headers-support.patch |  116 +
  package/network/utils/sqm-scripts/Makefile    |   46 +
  package/utils/ppe-help/Makefile               |   34 +
@@ -225,8 +222,8 @@ Subject: [PATCH 01/18] qualcommax: add NSS Wi-Fi offload from openwrt-ppe-nss
  .../drivers/net/ethernet/qualcomm/qca_ppe.h   |   93 +
  .../net/ethernet/qualcomm/qca_ppe_acl.c       |    2 +-
  .../net/ethernet/qualcomm/qca_ppe_flow.c      |   13 +-
- .../ethernet/qualcomm/qca_ppe_flow_offload.c  | 1063 ++++-
- .../net/ethernet/qualcomm/qca_ppe_main.c      |  143 +-
+ .../ethernet/qualcomm/qca_ppe_flow_offload.c  | 1066 ++++-
+ .../net/ethernet/qualcomm/qca_ppe_main.c      |  110 +-
  .../net/ethernet/qualcomm/qca_ppe_scheduler.c |  186 +-
  .../net/ethernet/qualcomm/qca_ppe_vlan.c      |    2 +-
  .../ethernet/stmicro/stmmac/dwmac-ipq5018.c   |    6 +
@@ -252,7 +249,7 @@ Subject: [PATCH 01/18] qualcommax: add NSS Wi-Fi offload from openwrt-ppe-nss
  target/linux/x86/Makefile                     |    1 +
  target/linux/x86/modules.mk                   |    8 +-
  toolchain/gcc/Config.version                  |    1 -
- 248 files changed, 39754 insertions(+), 1082 deletions(-)
+ 245 files changed, 39699 insertions(+), 1054 deletions(-)
  create mode 100644 AGENTS.md
  create mode 100644 package/kernel/mac80211/patches/ath11k/953-wifi-ath11k-apply-the-160-MHz-NSS-ratio-to-the-radio.patch
  create mode 100644 package/kernel/mac80211/patches/ath11k/9561-wifi-ath11k-initialise-the-CE-descriptor-waitqueue-once-per-device.patch
@@ -478,7 +475,7 @@ index 6f110650a0..1d7d2b5a35 100644
  
  DTC_FLAGS += $(DTC_WARN_FLAGS)
 diff --git a/include/kernel.mk b/include/kernel.mk
-index 1568e7d476..a5fbcf2291 100644
+index f8c23c32b9..4d3fc382ee 100644
 --- a/include/kernel.mk
 +++ b/include/kernel.mk
 @@ -249,7 +249,7 @@ $(call KernelPackage/$(1)/config)
@@ -537,27 +534,6 @@ index 9584c02526..4e8dfe41ca 100644
 +
 +config_load network
 +config_foreach migrate_bridge_options interface
-diff --git a/package/devel/perf/Makefile b/package/devel/perf/Makefile
-index 45c426c453..7e149a3c77 100644
---- a/package/devel/perf/Makefile
-+++ b/package/devel/perf/Makefile
-@@ -10,7 +10,7 @@ include $(INCLUDE_DIR)/kernel.mk
- 
- PKG_NAME:=perf
- PKG_VERSION:=$(LINUX_VERSION)
--PKG_RELEASE:=8
-+PKG_RELEASE:=9
- 
- PKG_BUILD_FLAGS:=no-mips16 no-lto
- PKG_BUILD_PARALLEL:=1
-@@ -60,6 +60,7 @@ MAKE_FLAGS = \
- 	NO_LIBCAP=1 \
- 	NO_JEVENTS=1 \
- 	NO_SHELLCHECK=1 \
-+	NO_RUST=1 \
- 	BUILD_BPF_SKEL= \
- 	CROSS_COMPILE="$(TARGET_CROSS)" \
- 	CC="$(TARGET_CC)" \
 diff --git a/package/kernel/bpf-headers/Makefile b/package/kernel/bpf-headers/Makefile
 index 768fc45dca..71cf7cee8b 100644
 --- a/package/kernel/bpf-headers/Makefile
@@ -1121,7 +1097,7 @@ index b4fe0b821d..e768542ed1 100644
    AUTOLOAD:=$(call AutoLoad,08,imx-ldb)
  endef
 diff --git a/package/kernel/mac80211/Makefile b/package/kernel/mac80211/Makefile
-index d5342c5ed5..4e295d18f6 100644
+index 20e4939a70..035ad8a4e5 100644
 --- a/package/kernel/mac80211/Makefile
 +++ b/package/kernel/mac80211/Makefile
 @@ -22,6 +22,7 @@ PKG_HASH:=6ec76a4cb0988b5382b2fc5053610a56ada90b8ef6a5a4f2807cd433badb9454
@@ -1162,7 +1138,7 @@ index d5342c5ed5..4e295d18f6 100644
  	$(call Quilt/RefreshDir,$(PKG_BUILD_DIR),$(PATCH_DIR)/rt2x00,rt2x00/)
  	$(call Quilt/RefreshDir,$(PKG_BUILD_DIR),$(PATCH_DIR)/mt7601u,mt7601u/)
 diff --git a/package/kernel/mac80211/ath.mk b/package/kernel/mac80211/ath.mk
-index 9b0cef7a5b..0b93cf823d 100644
+index 11adc571fc..0b93cf823d 100644
 --- a/package/kernel/mac80211/ath.mk
 +++ b/package/kernel/mac80211/ath.mk
 @@ -12,6 +12,7 @@ PKG_CONFIG_DEPENDS += \
@@ -1173,13 +1149,11 @@ index 9b0cef7a5b..0b93cf823d 100644
  	CONFIG_ATH11K_THERMAL \
  	CONFIG_ATH12K_THERMAL \
  	CONFIG_ATH_USER_REGD
-@@ -317,8 +318,9 @@ define KernelPackage/ath11k
-   TITLE:=Qualcomm 802.11ax wireless chipset support (common code)
+@@ -318,7 +319,8 @@ define KernelPackage/ath11k
    URL:=https://wireless.wiki.kernel.org/en/users/drivers/ath11k
    DEPENDS+= +kmod-mac80211 +@DRIVER_11AC_SUPPORT +@DRIVER_11AX_SUPPORT \
--  +kmod-crypto-michael-mic +ATH11K_THERMAL:kmod-hwmon-core \
+   +ATH11K_THERMAL:kmod-hwmon-core \
 -  +ATH11K_THERMAL:kmod-thermal +kmod-qcom-qmi-helpers
-+  +ATH11K_THERMAL:kmod-hwmon-core \
 +  +ATH11K_THERMAL:kmod-thermal +kmod-qcom-qmi-helpers \
 +  $(if $(DUMP),,$(if $(CONFIG_ATH11K_NSS_WIFI),+kmod-nss-wifi-drv))
    FILES:=$(PKG_BUILD_DIR)/drivers/net/wireless/ath/ath11k/ath11k.ko
@@ -1225,15 +1199,6 @@ index 9b0cef7a5b..0b93cf823d 100644
  endef
  
  define KernelPackage/ath11k-pci/description
-@@ -369,7 +386,7 @@ define KernelPackage/ath12k
-   TITLE:=Qualcomm 802.11be wireless chipset support
-   URL:=https://wireless.wiki.kernel.org/en/users/drivers/ath12k
-   DEPENDS+= @PCI_SUPPORT +kmod-ath +@DRIVER_11AC_SUPPORT +@DRIVER_11AX_SUPPORT \
--  +kmod-crypto-michael-mic +kmod-qrtr-mhi \
-+  +kmod-qrtr-mhi \
-   +kmod-qcom-qmi-helpers +@DRIVER_11BE_SUPPORT \
-   +ATH12K_THERMAL:kmod-hwmon-core +ATH12K_THERMAL:kmod-thermal
-   FILES:= \
 diff --git a/package/kernel/mac80211/patches/ath11k/953-wifi-ath11k-apply-the-160-MHz-NSS-ratio-to-the-radio.patch b/package/kernel/mac80211/patches/ath11k/953-wifi-ath11k-apply-the-160-MHz-NSS-ratio-to-the-radio.patch
 new file mode 100644
 index 0000000000..63fd70a78e
@@ -9737,27 +9702,6 @@ index 0000000000..84280ebd22
 + void ath11k_wds_stop(struct ath11k_base *ab);
 + void ath11k_wds_radio_gone(struct ath11k *ar);
 + void ath11k_wds_peer_left(struct ath11k_base *ab, int peer_id);
-diff --git a/package/kernel/mac80211/patches/subsys/120-cfg80211_allow_perm_addr_change.patch b/package/kernel/mac80211/patches/subsys/120-cfg80211_allow_perm_addr_change.patch
-index f315ae5ca2..7ae16dff94 100644
---- a/package/kernel/mac80211/patches/subsys/120-cfg80211_allow_perm_addr_change.patch
-+++ b/package/kernel/mac80211/patches/subsys/120-cfg80211_allow_perm_addr_change.patch
-@@ -9,7 +9,15 @@ Subject: [PATCH] cfg80211: add support for changing the device mac address via
- 
- --- a/net/wireless/sysfs.c
- +++ b/net/wireless/sysfs.c
--@@ -24,18 +24,35 @@ static inline struct cfg80211_registered
-+@@ -9,6 +9,7 @@
-+  */
-+ 
-+ #include <linux/device.h>
-++#include <linux/hex.h>
-+ #include <linux/module.h>
-+ #include <linux/netdevice.h>
-+ #include <linux/nl80211.h>
-+@@ -24,18 +25,35 @@ static inline struct cfg80211_registered
-  	return container_of(dev, struct cfg80211_registered_device, wiphy.dev);
-  }
-  
 diff --git a/package/kernel/mac80211/patches/subsys/611-wifi-mac80211-use-the-encap-offload-on-AP_VLANs-opened-before-the-AP.patch b/package/kernel/mac80211/patches/subsys/611-wifi-mac80211-use-the-encap-offload-on-AP_VLANs-opened-before-the-AP.patch
 new file mode 100644
 index 0000000000..0a2a94480f
@@ -31751,15 +31695,15 @@ index 750984892f..4f66d38d6b 100644
  
  # One flower filter per ECN codepoint. $1=port $2=protocol $3=ip_proto
 diff --git a/package/network/config/wifi-scripts/Makefile b/package/network/config/wifi-scripts/Makefile
-index da7cfa6f88..4a6aa2ff13 100644
+index 4821c2ff18..f41a4f2d5b 100644
 --- a/package/network/config/wifi-scripts/Makefile
 +++ b/package/network/config/wifi-scripts/Makefile
 @@ -9,7 +9,7 @@ include $(TOPDIR)/rules.mk
  
  PKG_NAME:=wifi-scripts
  PKG_VERSION:=1.0
--PKG_RELEASE:=7
-+PKG_RELEASE:=8
+-PKG_RELEASE:=12
++PKG_RELEASE:=13
  PKG_LICENSE:=GPL-2.0
  
  PKG_MAINTAINER:=Felix Fietkau <nbd@nbd.name>
@@ -31851,81 +31795,6 @@ index 28d485e106..6ddd5f1c18 100644
  				let vlan = {
  					name,
  					config
-diff --git a/package/network/utils/linux-atm/Makefile b/package/network/utils/linux-atm/Makefile
-index 02ba439a4b..3283c008a9 100644
---- a/package/network/utils/linux-atm/Makefile
-+++ b/package/network/utils/linux-atm/Makefile
-@@ -10,7 +10,7 @@ include $(INCLUDE_DIR)/kernel.mk
- 
- PKG_NAME:=linux-atm
- PKG_VERSION:=2.5.2
--PKG_RELEASE:=8
-+PKG_RELEASE:=9
- 
- PKG_SOURCE:=$(PKG_NAME)-$(PKG_VERSION).tar.gz
- PKG_SOURCE_URL:=@SF/$(PKG_NAME)
-@@ -31,6 +31,12 @@ ATM_DEBUG_SBINS:=atmaddr atmloop atmtcp esi atmsigd bus \
- 		 ilmid ilmidiag lecs les mpcd zeppelin
- ATM_DEBUG_TOOLS:=$(ATM_DEBUG_BINS) $(ATM_DEBUG_SBINS)
- 
-+# Tools for SVC sockets, the local address registry, LANE, MPOA and
-+# atmtcp, which Linux 7.2 removed: built only on 6.18.
-+ATM_DEBUG_OLD:=svc_recv svc_send atmaddr atmtcp atmsigd bus \
-+	       ilmid ilmidiag lecs les mpcd zeppelin
-+ATM_DEBUG_INSTALL:=$(if $(CONFIG_LINUX_6_18),$(ATM_DEBUG_TOOLS),$(filter-out $(ATM_DEBUG_OLD),$(ATM_DEBUG_TOOLS)))
-+
- define Package/linux-atm
-   SECTION:=libs
-   CATEGORY:=Libraries
-@@ -52,6 +58,7 @@ endef
- 
- define Package/atm-tools
-   $(call Package/linux-atm/Default)
-+  DEPENDS+=@LINUX_6_18
-   TITLE:=Linux ATM tools
- endef
- 
-@@ -89,6 +96,7 @@ endef
- define GenAtmPlugin
-   define Package/$(1)
-      $(call Package/linux-atm/Default)
-+     $(if $(filter $(2),$(ATM_DEBUG_OLD)),DEPENDS+=@LINUX_6_18)
-      TITLE:=Linux ATM tool $(2)
-   endef
- 
-@@ -148,28 +156,10 @@ endef
- define Package/atm-debug-tools/install
- 	$(INSTALL_DIR) $(1)/usr/bin/
- 	$(INSTALL_DIR) $(1)/usr/sbin/
--	$(INSTALL_BIN) $(PKG_INSTALL_DIR)/usr/sbin/atmaddr $(1)/usr/sbin/
--	$(INSTALL_BIN) $(PKG_INSTALL_DIR)/usr/sbin/atmloop $(1)/usr/sbin/
--	$(INSTALL_BIN) $(PKG_INSTALL_DIR)/usr/sbin/atmtcp     $(1)/usr/sbin/
--	$(INSTALL_BIN) $(PKG_INSTALL_DIR)/usr/sbin/esi $(1)/usr/sbin/
--	$(INSTALL_BIN) $(PKG_INSTALL_DIR)/usr/bin/aread $(1)/usr/bin/
--	$(INSTALL_BIN) $(PKG_INSTALL_DIR)/usr/bin/awrite $(1)/usr/bin/
--	$(INSTALL_BIN) $(PKG_INSTALL_DIR)/usr/bin/atmdiag $(1)/usr/bin/
--	$(INSTALL_BIN) $(PKG_INSTALL_DIR)/usr/bin/atmdump $(1)/usr/bin/
--	$(INSTALL_BIN) $(PKG_INSTALL_DIR)/usr/sbin/atmsigd $(1)/usr/sbin/
--	$(INSTALL_BIN) $(PKG_INSTALL_DIR)/usr/sbin/bus $(1)/usr/sbin/
--	$(INSTALL_BIN) $(PKG_INSTALL_DIR)/usr/sbin/ilmid $(1)/usr/sbin/
--	$(INSTALL_BIN) $(PKG_INSTALL_DIR)/usr/sbin/ilmidiag $(1)/usr/sbin/
--	$(INSTALL_BIN) $(PKG_INSTALL_DIR)/usr/sbin/lecs $(1)/usr/sbin/
--	$(INSTALL_BIN) $(PKG_INSTALL_DIR)/usr/sbin/les $(1)/usr/sbin/
--	$(INSTALL_BIN) $(PKG_INSTALL_DIR)/usr/sbin/mpcd $(1)/usr/sbin/
--	$(INSTALL_BIN) $(PKG_INSTALL_DIR)/usr/sbin/zeppelin $(1)/usr/sbin/
--	$(INSTALL_BIN) $(PKG_INSTALL_DIR)/usr/bin/atmswitch $(1)/usr/bin/
--	$(INSTALL_BIN) $(PKG_INSTALL_DIR)/usr/bin/saaldump $(1)/usr/bin/
--	$(INSTALL_BIN) $(PKG_INSTALL_DIR)/usr/bin/sonetdiag $(1)/usr/bin/
--	$(INSTALL_BIN) $(PKG_INSTALL_DIR)/usr/bin/svc_recv $(1)/usr/bin/
--	$(INSTALL_BIN) $(PKG_INSTALL_DIR)/usr/bin/svc_send $(1)/usr/bin/
--	$(INSTALL_BIN) $(PKG_INSTALL_DIR)/usr/bin/ttcp_atm $(1)/usr/bin/
-+	$(foreach t,$(filter $(ATM_DEBUG_BINS),$(ATM_DEBUG_INSTALL)), \
-+		$(INSTALL_BIN) $(PKG_INSTALL_DIR)/usr/bin/$(t) $(1)/usr/bin/;)
-+	$(foreach t,$(filter $(ATM_DEBUG_SBINS),$(ATM_DEBUG_INSTALL)), \
-+		$(INSTALL_BIN) $(PKG_INSTALL_DIR)/usr/sbin/$(t) $(1)/usr/sbin/;)
- endef
- 
- define Package/atm-diagnostics/install
 diff --git a/package/network/utils/linux-atm/patches/800-build-only-the-tools-the-kernel-headers-support.patch b/package/network/utils/linux-atm/patches/800-build-only-the-tools-the-kernel-headers-support.patch
 new file mode 100644
 index 0000000000..ca446250f2
@@ -33297,7 +33166,7 @@ index 0000000000..51fb405201
 + 		 TC_H_MIN(skb->priority) <= qd->tin_cnt)
 + 		tin = qd->tin_order[TC_H_MIN(skb->priority) - 1];
 diff --git a/target/linux/generic/config-6.18 b/target/linux/generic/config-6.18
-index c9916e5e0d..6b9b14d473 100644
+index 2293a0e802..0ebd5b7bf0 100644
 --- a/target/linux/generic/config-6.18
 +++ b/target/linux/generic/config-6.18
 @@ -4507,6 +4507,7 @@ CONFIG_NET_CORE=y
@@ -39878,7 +39747,7 @@ index 6712fc53f2..12dbf1f146 100644
  #include "ipq8074-ess.dtsi"
  #include <dt-bindings/gpio/gpio.h>
 diff --git a/target/linux/qualcommax/dts/ipq8072-301w.dts b/target/linux/qualcommax/dts/ipq8072-301w.dts
-index 5aefd7fab1..8457486a67 100644
+index a3a2c48b15..941ab7ad50 100644
 --- a/target/linux/qualcommax/dts/ipq8072-301w.dts
 +++ b/target/linux/qualcommax/dts/ipq8072-301w.dts
 @@ -5,6 +5,7 @@
@@ -40544,7 +40413,7 @@ index 0000000000..c3f4300c0c
 +	};
 +};
 diff --git a/target/linux/qualcommax/files/drivers/net/ethernet/qualcomm/qca_edma.c b/target/linux/qualcommax/files/drivers/net/ethernet/qualcomm/qca_edma.c
-index de7e365488..6ec7083732 100644
+index 234b17838f..2e90bdda7d 100644
 --- a/target/linux/qualcommax/files/drivers/net/ethernet/qualcomm/qca_edma.c
 +++ b/target/linux/qualcommax/files/drivers/net/ethernet/qualcomm/qca_edma.c
 @@ -26,6 +26,7 @@
@@ -40758,7 +40627,7 @@ index de7e365488..6ec7083732 100644
  	priv->rx_ctag_strip = strip;
  	ret = edma_reconfigure(priv, netdev->mtu, priv->num_queues,
  			       priv->tx_ring_size, priv->rx_ring_size);
-@@ -4543,6 +4648,120 @@ static int edma_irq_index(unsigned int queue, unsigned int which)
+@@ -4564,6 +4669,120 @@ static int edma_irq_index(unsigned int queue, unsigned int which)
  		       (queue - 1) * EDMA_IRQS_PER_QUEUE + which : which;
  }
  
@@ -40876,10 +40745,10 @@ index de7e365488..6ec7083732 100644
 +}
 +EXPORT_SYMBOL_GPL(qca_edma_fw_claim);
 +
- static int edma_irq_init(struct edma_priv *priv)
+ /* The interrupts are freed by devres, which leaves the hints to the driver. */
+ static void edma_irq_hint_clear(void *data)
  {
- 	struct platform_device *pdev = priv->pdev;
-@@ -4734,6 +4953,8 @@ static int edma_reconfigure(struct edma_priv *priv, int mtu, unsigned int nq,
+@@ -4769,6 +4988,8 @@ static int edma_reconfigure(struct edma_priv *priv, int mtu, unsigned int nq,
  	bool running;
  	int ret;
  
@@ -40888,7 +40757,7 @@ index de7e365488..6ec7083732 100644
  	ret = edma_page_pools_create(priv, mtu, truesize, rx_size, pools, nq);
  	if (ret)
  		return ret;
-@@ -4802,9 +5023,16 @@ static int edma_ndo_change_mtu(struct net_device *netdev, int new_mtu)
+@@ -4837,9 +5058,16 @@ static int edma_ndo_change_mtu(struct net_device *netdev, int new_mtu)
  	struct edma_priv *priv = netdev_priv(netdev);
  	int ret = 0;
  
@@ -40906,7 +40775,7 @@ index de7e365488..6ec7083732 100644
  	if (!ret)
  		WRITE_ONCE(netdev->mtu, new_mtu);
  
-@@ -4945,6 +5173,11 @@ static int edma_probe(struct platform_device *pdev)
+@@ -4980,6 +5208,11 @@ static int edma_probe(struct platform_device *pdev)
  	priv->soc = device_get_match_data(dev);
  	priv->num_queues = nq;
  	priv->max_queues = nq;
@@ -40918,7 +40787,7 @@ index de7e365488..6ec7083732 100644
  
  	for (i = 0; i < nq; i++) {
  		struct edma_queue *q = &priv->q[i];
-@@ -5097,6 +5330,8 @@ static const struct edma_soc_data ipq807x_data = {
+@@ -5148,6 +5381,8 @@ static const struct edma_soc_data ipq807x_data = {
  };
  
  static const struct of_device_id edma_of_match[] = {
@@ -40960,7 +40829,7 @@ index b967f33661..adc5fed94b 100644
  	int misc_irq;
  
 diff --git a/target/linux/qualcommax/files/drivers/net/ethernet/qualcomm/qca_ppe.h b/target/linux/qualcommax/files/drivers/net/ethernet/qualcomm/qca_ppe.h
-index 956b06c0ec..341c347af9 100644
+index 4a88f687b0..2e2501823e 100644
 --- a/target/linux/qualcommax/files/drivers/net/ethernet/qualcomm/qca_ppe.h
 +++ b/target/linux/qualcommax/files/drivers/net/ethernet/qualcomm/qca_ppe.h
 @@ -15,6 +15,7 @@
@@ -40971,7 +40840,7 @@ index 956b06c0ec..341c347af9 100644
  #include <net/dsa.h>
  
  #define QCA_PPE_MAX_PORTS		8
-@@ -241,6 +242,10 @@
+@@ -243,6 +244,10 @@
  /* --- IPR: the ingress parser (base 0x002000; 0x1e0000 only on APPE) --- */
  #define PPE_IPR_BASE			0x002000
  
@@ -40982,7 +40851,7 @@ index 956b06c0ec..341c347af9 100644
  /* Eight TCP flag patterns, two to a register; a packet whose flags match a
   * pattern under its mask raises exception PPE_EXCEP_TCP_FLAGS(n).
   */
-@@ -289,6 +294,8 @@
+@@ -291,6 +296,8 @@
  #define   PPE_XLT_PORT_BMP		GENMASK(8, 1)
  #define   PPE_XLT_SKEY_FMT		GENMASK(11, 9)
  #define   PPE_XLT_SKEY_UNTAGGED		1
@@ -40991,7 +40860,7 @@ index 956b06c0ec..341c347af9 100644
  #define   PPE_XLT_CKEY_FMT_0		BIT(31)
  
  #define PPE_XLT_RULE_W1(idx)		(PPE_IVLAN_BASE + 0x2000 + (idx) * 0x10 + 0x4)
-@@ -297,6 +304,7 @@
+@@ -299,6 +306,7 @@
  #define   PPE_XLT_CKEY_VID		GENMASK(14, 3)
  
  #define PPE_XLT_ACTION_TBL(idx)		(PPE_IVLAN_BASE + 0x4000 + (idx) * 0x10)
@@ -40999,7 +40868,7 @@ index 956b06c0ec..341c347af9 100644
  #define   PPE_XLT_CVID_CMD		GENMASK(16, 15)
  #define   PPE_XLT_CVID			GENMASK(28, 17)
  
-@@ -328,6 +336,8 @@
+@@ -330,6 +338,8 @@
  #define   PPE_EG_XLT_CKEY_FMT		GENMASK(8, 6)
  
  #define PPE_EG_XLT_ACTION(idx)		(PPE_PTX_BASE + 0xd000 + (idx) * 0x8)
@@ -41008,7 +40877,7 @@ index 956b06c0ec..341c347af9 100644
  #define   PPE_EG_XLT_CVID_CMD		GENMASK(16, 15)
  #define   PPE_EG_XLT_CVID		GENMASK(28, 17)
  #define   PPE_EG_XLT_CVID_ADD		1
-@@ -350,6 +360,7 @@
+@@ -352,6 +362,7 @@
  #define   PPE_EG_QUEUE_CNT_EN		BIT(2)
  
  #define PPE_PORT_EG_VLAN(port)		(PPE_PTX_BASE + 0x420 + (port) * 0x4)
@@ -41016,7 +40885,7 @@ index 956b06c0ec..341c347af9 100644
  #define   PPE_PORT_EG_VLAN_CTAG_MODE	GENMASK(2, 1)
  #define   PPE_PORT_EG_VLAN_STAG_MODE	GENMASK(4, 3)
  #define   PPE_PORT_EG_VSI_TAG_EN	BIT(5)
-@@ -549,6 +560,14 @@
+@@ -551,6 +562,14 @@
  #define PPE_FDB_RD_OP_DATA1		(PPE_L2_BASE + 0x264)
  #define PPE_FDB_RD_OP_DATA2		(PPE_L2_BASE + 0x268)
  
@@ -41031,7 +40900,7 @@ index 956b06c0ec..341c347af9 100644
  #define PPE_MIRROR_ANALYZER		(PPE_L2_BASE + 0x40)
  #define   PPE_MIRROR_IN_ANALYZER	GENMASK(5, 0)
  #define   PPE_MIRROR_EG_ANALYZER	GENMASK(13, 8)
-@@ -825,6 +844,8 @@
+@@ -827,6 +846,8 @@
  #define   PPE_FLOW_E_FWD_TYPE_LEN	3
  #define   PPE_FLOW_E_NEXTHOP_OFF	32
  #define   PPE_FLOW_E_NEXTHOP_LEN	12
@@ -41040,7 +40909,7 @@ index 956b06c0ec..341c347af9 100644
  #define   PPE_FLOW_E_NEW_PORT_OFF	44
  #define   PPE_FLOW_E_NEW_PORT_LEN	16
  #define   PPE_FLOW_E_IPV4_OFF		76
-@@ -841,6 +862,8 @@
+@@ -843,6 +864,8 @@
  #define   PPE_FLOW_E_IPV6_OFF		140
  #define   PPE_FLOW_E_PRI_PROFILE_OFF	63
  #define   PPE_FLOW_E_PRI_PROFILE_LEN	5
@@ -41049,7 +40918,7 @@ index 956b06c0ec..341c347af9 100644
  
  #define   PPE_FLOW_E_TYPE_IPV6		BIT(1)
  #define PPE_IN_NEXTHOP_TBL(i)		(PPE_L3_BASE + 0x60000 + (i) * 0x10)
-@@ -852,6 +875,10 @@
+@@ -854,6 +877,10 @@
  #define   PPE_NEXTHOP_PORT_LEN		8
  #define   PPE_NEXTHOP_POST_L3_IF_OFF	9
  #define   PPE_NEXTHOP_POST_L3_IF_LEN	8
@@ -41060,7 +40929,7 @@ index 956b06c0ec..341c347af9 100644
  #define   PPE_NEXTHOP_CTAG_FMT_OFF	31
  #define   PPE_NEXTHOP_CTAG_FMT_LEN	1
  #define   PPE_NEXTHOP_CVID_OFF		32
-@@ -1262,6 +1289,14 @@
+@@ -1266,6 +1293,14 @@
  #define PPE_EG_UNMODIFIED		2
  
  #define PPE_MAX_SERVICE_CODES		256
@@ -41075,7 +40944,7 @@ index 956b06c0ec..341c347af9 100644
  #define PPE_MAX_CPU_CODES		256
  #define PPE_MAX_VPORT			256
  
-@@ -1325,6 +1360,7 @@ enum ppe_flow_reject {
+@@ -1329,6 +1364,7 @@ enum ppe_flow_reject {
  	PPE_REJECT_RESOURCE,
  	PPE_REJECT_HW_OP,
  	PPE_REJECT_HOST_QDISC,
@@ -41083,7 +40952,7 @@ index 956b06c0ec..341c347af9 100644
  	PPE_REJECT_MAX,
  };
  
-@@ -1344,6 +1380,10 @@ struct ppe_res {
+@@ -1348,6 +1384,10 @@ struct ppe_res {
  struct ppe_uplink {
  	u16 ref;
  	u16 vid;
@@ -41094,7 +40963,7 @@ index 956b06c0ec..341c347af9 100644
  	u8 port;
  	/* No VSI of its own when untagged */
  	s8 vsi;
-@@ -1353,6 +1393,27 @@ struct ppe_uplink {
+@@ -1357,6 +1397,27 @@ struct ppe_uplink {
  	int xlt;
  };
  
@@ -41122,7 +40991,7 @@ index 956b06c0ec..341c347af9 100644
  struct ppe_pppoe_session {
  	u16 ref;
  	u16 sid;
-@@ -1634,6 +1695,20 @@ struct qca_ppe_priv {
+@@ -1641,6 +1702,20 @@ struct qca_ppe_priv {
  	u16 ul_vid;
  	__be16 ul_tpid;
  	u16 ul_sid;
@@ -41143,7 +41012,7 @@ index 956b06c0ec..341c347af9 100644
  	/* The PPPoE peer's address and the uplink's own, as u64, for upload
  	 * frames the shaper device builds itself.
  	 */
-@@ -1646,7 +1721,15 @@ struct qca_ppe_priv {
+@@ -1653,7 +1728,15 @@ struct qca_ppe_priv {
  	u16 l3_if_ref[PPE_VSI_MAX];
  	struct ppe_uplink uplink[PPE_PPPOE_SESSIONS];
  	struct ppe_pppoe_session pppoe[PPE_PPPOE_SESSIONS];
@@ -41159,7 +41028,7 @@ index 956b06c0ec..341c347af9 100644
  	u32 flow_offloaded;
  	u32 flow_reinstalled;
  	u32 flow_destroy_miss;
-@@ -1660,6 +1743,12 @@ struct qca_ppe_priv {
+@@ -1667,6 +1750,12 @@ struct qca_ppe_priv {
  	 * holds none. Taken after flow_lock wherever both are needed.
  	 */
  	struct mutex vlan_lock;
@@ -41172,7 +41041,7 @@ index 956b06c0ec..341c347af9 100644
  	/* Free entries of every ACL hardware list. Guarded by its own lock
  	 * because the small-packet module parameters reach the table from a
  	 * writer that holds no rtnl.
-@@ -1923,6 +2012,9 @@ int qca_ppe_port_vlan_del(struct dsa_switch *ds, int port,
+@@ -1930,6 +2019,9 @@ int qca_ppe_port_vlan_del(struct dsa_switch *ds, int port,
  			  const struct switchdev_obj_port_vlan *vlan);
  
  void ppe_flow_init(struct qca_ppe_priv *priv);
@@ -41182,7 +41051,7 @@ index 956b06c0ec..341c347af9 100644
  int ppe_flow_op(struct qca_ppe_priv *priv, u32 op_type,
  		const u32 *entry, int nentry, const u32 *host, int nhost,
  		u32 *index, u32 *host_index);
-@@ -2009,6 +2101,7 @@ void ppe_flow_port_l3_if_init(struct qca_ppe_priv *priv, int port);
+@@ -2021,6 +2113,7 @@ void ppe_flow_port_l3_if_init(struct qca_ppe_priv *priv, int port);
  void ppe_flow_port_l3_if_mtu(struct qca_ppe_priv *priv, int port, int mtu);
  void ppe_flow_drop_vp(struct qca_ppe_priv *priv, int vp,
  		      const struct net_device *br);
@@ -41245,7 +41114,7 @@ index 53297117f5..e09f0e9a59 100644
  	static const u8 rdt[] = {
  		0, 1, 2, 3,				/* L2 protocol, PPPoE */
 diff --git a/target/linux/qualcommax/files/drivers/net/ethernet/qualcomm/qca_ppe_flow_offload.c b/target/linux/qualcommax/files/drivers/net/ethernet/qualcomm/qca_ppe_flow_offload.c
-index 51762726d3..4bbbc2cb82 100644
+index 49151444f7..0e9c30ef3d 100644
 --- a/target/linux/qualcommax/files/drivers/net/ethernet/qualcomm/qca_ppe_flow_offload.c
 +++ b/target/linux/qualcommax/files/drivers/net/ethernet/qualcomm/qca_ppe_flow_offload.c
 @@ -17,6 +17,9 @@
@@ -41310,7 +41179,7 @@ index 51762726d3..4bbbc2cb82 100644
  	u64 packets;
  	u64 bytes;
  	u64 unread_packets;
-@@ -424,6 +451,296 @@ static bool ppe_flow_uplink_dev(struct qca_ppe_priv *priv, int ifindex)
+@@ -426,6 +453,296 @@ static bool ppe_flow_uplink_dev(struct qca_ppe_priv *priv, int ifindex)
  	       (priv->ul_shaper || priv->dl_shaper);
  }
  
@@ -41607,7 +41476,7 @@ index 51762726d3..4bbbc2cb82 100644
  /* The L3 interface an untagged frame of the port resolves: its VSI's for a
   * bridged port, and for a port outside every bridge an interface of its own,
   * which the port is bound to or, while it carries a tagged uplink, its private
-@@ -515,7 +832,7 @@ static unsigned long ppe_port_tagged_uplinks(struct qca_ppe_priv *priv,
+@@ -517,7 +834,7 @@ static unsigned long ppe_port_tagged_uplinks(struct qca_ppe_priv *priv,
  
  	for (i = 0; i < PPE_PPPOE_SESSIONS; i++)
  		if (priv->uplink[i].ref && priv->uplink[i].port == port &&
@@ -41616,7 +41485,7 @@ index 51762726d3..4bbbc2cb82 100644
  			mask |= BIT(i);
  
  	return mask;
-@@ -581,13 +898,14 @@ static int ppe_port_l3_if_update(struct qca_ppe_priv *priv, int port)
+@@ -583,13 +900,14 @@ static int ppe_port_l3_if_update(struct qca_ppe_priv *priv, int port)
  	return ret;
  }
  
@@ -41633,7 +41502,7 @@ index 51762726d3..4bbbc2cb82 100644
  			return i;
  
  	return -ENOENT;
-@@ -608,13 +926,13 @@ static int ppe_uplink_find(struct qca_ppe_priv *priv, int port, u16 vid)
+@@ -610,13 +928,13 @@ static int ppe_uplink_find(struct qca_ppe_priv *priv, int port, u16 vid)
  static void ppe_uplink_put(struct qca_ppe_priv *priv, int i);
  
  static int ppe_uplink_get(struct qca_ppe_priv *priv, int port, u16 vid,
@@ -41649,7 +41518,7 @@ index 51762726d3..4bbbc2cb82 100644
  	if (i >= 0) {
  		priv->uplink[i].ref++;
  		return i;
-@@ -629,13 +947,13 @@ static int ppe_uplink_get(struct qca_ppe_priv *priv, int port, u16 vid,
+@@ -631,13 +949,13 @@ static int ppe_uplink_get(struct qca_ppe_priv *priv, int port, u16 vid,
  	/* The translation rule shares one table with the bridge VLANs, so its
  	 * index comes from the allocator they share.
  	 */
@@ -41665,7 +41534,7 @@ index 51762726d3..4bbbc2cb82 100644
  		vsi = ppe_vsi_alloc(priv);
  		if (vsi < 0) {
  			ret = vsi;
-@@ -670,7 +988,7 @@ static int ppe_uplink_get(struct qca_ppe_priv *priv, int port, u16 vid,
+@@ -672,7 +990,7 @@ static int ppe_uplink_get(struct qca_ppe_priv *priv, int port, u16 vid,
  	if (priv->my_mac[ret].refcount == 1)
  		ppe_tbl_write(priv, PPE_MY_MAC_TBL(ret), words, PPE_MY_MAC_WORDS);
  
@@ -41674,7 +41543,7 @@ index 51762726d3..4bbbc2cb82 100644
  		ppe_l3_if_route_init(priv, vsi,
  				     mtu + VLAN_ETH_HLEN + PPPOE_SES_HLEN);
  		regmap_write(priv->regmap, PPE_L3_VSI_TBL(vsi),
-@@ -678,7 +996,9 @@ static int ppe_uplink_get(struct qca_ppe_priv *priv, int port, u16 vid,
+@@ -680,7 +998,9 @@ static int ppe_uplink_get(struct qca_ppe_priv *priv, int port, u16 vid,
  			     FIELD_PREP(PPE_L3_VSI_IF_INDEX, vsi));
  	}
  
@@ -41685,7 +41554,7 @@ index 51762726d3..4bbbc2cb82 100644
  		/* The L3 stage does not parse through a residual 802.1Q tag:
  		 * a PPPoE session is only recognised, and the inner tuple
  		 * only reaches the flow lookup, once the rule also strips the
-@@ -735,11 +1055,12 @@ static int ppe_uplink_get(struct qca_ppe_priv *priv, int port, u16 vid,
+@@ -737,11 +1057,12 @@ static int ppe_uplink_get(struct qca_ppe_priv *priv, int port, u16 vid,
  	up->ref = 1;
  	up->port = port;
  	up->vid = vid;
@@ -41699,7 +41568,7 @@ index 51762726d3..4bbbc2cb82 100644
  		ret = ppe_port_l3_if_update(priv, port);
  		if (ret) {
  			ppe_uplink_put(priv, i);
-@@ -750,7 +1071,7 @@ static int ppe_uplink_get(struct qca_ppe_priv *priv, int port, u16 vid,
+@@ -752,7 +1073,7 @@ static int ppe_uplink_get(struct qca_ppe_priv *priv, int port, u16 vid,
  	return i;
  
  err_l3_if:
@@ -41708,7 +41577,7 @@ index 51762726d3..4bbbc2cb82 100644
  		ppe_vsi_free(priv, vsi);
  	else if (l3_if < PPE_VSI_MAX)
  		ppe_l3_if_put(priv, l3_if);
-@@ -772,6 +1093,7 @@ static void ppe_uplink_pppoe_end(struct qca_ppe_priv *priv,
+@@ -774,6 +1095,7 @@ static void ppe_uplink_pppoe_end(struct qca_ppe_priv *priv,
  
  	for (i = 0; i < PPE_PPPOE_SESSIONS; i++)
  		if (priv->uplink[i].ref && !priv->uplink[i].vid &&
@@ -41716,7 +41585,7 @@ index 51762726d3..4bbbc2cb82 100644
  		    priv->uplink[i].l3_if == up->l3_if)
  			return;
  
-@@ -804,7 +1126,7 @@ static void ppe_uplink_put(struct qca_ppe_priv *priv, int i)
+@@ -806,7 +1128,7 @@ static void ppe_uplink_put(struct qca_ppe_priv *priv, int i)
  		regmap_write(priv->regmap, PPE_EG_XLT_ACTION(xlt), 0);
  		regmap_write(priv->regmap, PPE_EG_XLT_ACTION_W1(xlt), 0);
  	}
@@ -41725,7 +41594,7 @@ index 51762726d3..4bbbc2cb82 100644
  		regmap_write(priv->regmap, PPE_L3_VSI_TBL(up->vsi), 0);
  		ppe_tbl_clear(priv, PPE_IN_L3_IF_TBL(up->vsi), PPE_L3_IF_WORDS);
  	} else {
-@@ -815,7 +1137,7 @@ static void ppe_uplink_put(struct qca_ppe_priv *priv, int i)
+@@ -817,7 +1139,7 @@ static void ppe_uplink_put(struct qca_ppe_priv *priv, int i)
  	if (ppe_res_put(priv->my_mac, up->mymac))
  		ppe_tbl_clear(priv, PPE_MY_MAC_TBL(up->mymac),
  			      PPE_MY_MAC_WORDS);
@@ -41734,7 +41603,7 @@ index 51762726d3..4bbbc2cb82 100644
  		ppe_vsi_free(priv, up->vsi);
  		ppe_port_l3_if_update(priv, up->port);
  	}
-@@ -934,9 +1256,14 @@ static int ppe_flow_ingress_l3_if(struct qca_ppe_priv *priv, int iport,
+@@ -936,9 +1258,14 @@ static int ppe_flow_ingress_l3_if(struct qca_ppe_priv *priv, int iport,
  /* The L3 interface a flow from this port and tag is keyed on: the uplink's,
   * or the one the port's classification resolves.
   */
@@ -41751,7 +41620,7 @@ index 51762726d3..4bbbc2cb82 100644
  
  	return up >= 0 ? priv->uplink[up].l3_if :
  			 ppe_flow_ingress_l3_if(priv, iport, vid);
-@@ -965,7 +1292,32 @@ static int ppe_flow_vlan_uplink_get(struct qca_ppe_priv *priv, int iport,
+@@ -967,7 +1294,32 @@ static int ppe_flow_vlan_uplink_get(struct qca_ppe_priv *priv, int iport,
  	ether_addr_copy(mac, (br ?: vdev)->dev_addr);
  	rcu_read_unlock();
  
@@ -41785,7 +41654,7 @@ index 51762726d3..4bbbc2cb82 100644
  }
  
  /* The flow lookup only runs on packets the L3 stage accepted, and nothing in
-@@ -979,7 +1331,8 @@ static int ppe_flow_vlan_uplink_get(struct qca_ppe_priv *priv, int iport,
+@@ -981,7 +1333,8 @@ static int ppe_flow_vlan_uplink_get(struct qca_ppe_priv *priv, int iport,
   * own interface sits above them, at PPE_PORT_L3_IF().
   */
  static int ppe_flow_alloc_ingress(struct qca_ppe_priv *priv, int iport,
@@ -41795,7 +41664,7 @@ index 51762726d3..4bbbc2cb82 100644
  {
  	struct dsa_port *dp = dsa_to_port(&priv->ds, iport);
  	u32 words[PPE_MY_MAC_WORDS] = {};
-@@ -995,9 +1348,14 @@ static int ppe_flow_alloc_ingress(struct qca_ppe_priv *priv, int iport,
+@@ -997,9 +1350,14 @@ static int ppe_flow_alloc_ingress(struct qca_ppe_priv *priv, int iport,
  	 * it. An untagged uplink classifies nothing: its flows take the port's
  	 * interface below.
  	 */
@@ -41811,7 +41680,7 @@ index 51762726d3..4bbbc2cb82 100644
  	} else if (vid && ppe_flow_ingress_l3_if(priv, iport, vid) < 0) {
  		ret = ppe_flow_vlan_uplink_get(priv, iport, vid);
  		if (ret < 0)
-@@ -1007,6 +1365,7 @@ static int ppe_flow_alloc_ingress(struct qca_ppe_priv *priv, int iport,
+@@ -1009,6 +1367,7 @@ static int ppe_flow_alloc_ingress(struct qca_ppe_priv *priv, int iport,
  		entry->in_uplink = ret;
  		entry->src_if = priv->uplink[ret].l3_if;
  		entry->ivid = vid;
@@ -41819,16 +41688,7 @@ index 51762726d3..4bbbc2cb82 100644
  		return 0;
  	}
  
-@@ -1061,7 +1420,7 @@ static void ppe_flow_entry_free_rcu(struct rcu_head *head)
- 	struct ppe_flow_entry *entry = container_of(head, struct ppe_flow_entry,
- 						    rcu);
- 
--	if (entry->ct)
-+	if (IS_ENABLED(CONFIG_NETFILTER) && entry->ct)
- 		nf_conntrack_put(&((struct nf_conn *)(entry->ct & ~1UL))->ct_general);
- 	kfree(entry);
- }
-@@ -1123,7 +1482,7 @@ void ppe_flow_port_untagged_sync(struct qca_ppe_priv *priv, int port)
+@@ -1125,7 +1484,7 @@ void ppe_flow_port_untagged_sync(struct qca_ppe_priv *priv, int port)
  	for (i = 0; i < PPE_PPPOE_SESSIONS; i++) {
  		const struct ppe_uplink *up = &priv->uplink[i];
  
@@ -41837,7 +41697,7 @@ index 51762726d3..4bbbc2cb82 100644
  		    (int)up->l3_if != l3_if)
  			mask |= BIT(i);
  	}
-@@ -1182,7 +1541,7 @@ static void ppe_flow_l3_mtu_set(struct qca_ppe_priv *priv, int port, int mtu)
+@@ -1184,7 +1543,7 @@ static void ppe_flow_l3_mtu_set(struct qca_ppe_priv *priv, int port, int mtu)
  
  	for (i = 0; i < PPE_PPPOE_SESSIONS; i++)
  		if (priv->uplink[i].ref && priv->uplink[i].port == port &&
@@ -41846,7 +41706,7 @@ index 51762726d3..4bbbc2cb82 100644
  			ppe_l3_if_mtu_set(priv, priv->uplink[i].vsi,
  					  mtu + VLAN_ETH_HLEN + PPPOE_SES_HLEN);
  
-@@ -1334,6 +1693,21 @@ void ppe_flow_root_gone(struct qca_ppe_priv *priv, int port)
+@@ -1336,6 +1695,21 @@ void ppe_flow_root_gone(struct qca_ppe_priv *priv, int port)
  	ppe_flow_drop_port(priv, port);
  }
  
@@ -41868,9 +41728,9 @@ index 51762726d3..4bbbc2cb82 100644
  /* Only the flows of one direction change path when its shaper does: those
   * already handed to a shaper of it, and those it would now take, by the rules
   * of ppe_flow_shape(). A download flow is also taken by the port it enters
-@@ -1351,17 +1725,37 @@ static void ppe_flow_shaper_drop(struct qca_ppe_priv *priv, bool upload)
- 		if (upload)
+@@ -1354,17 +1728,37 @@ static void ppe_flow_shaper_drop(struct qca_ppe_priv *priv, bool upload)
  			hit = entry->xdev & PPE_XDEV_UL ||
+ 			      entry->oport == priv->ul_port ||
  			      (entry->oport != QCA_PPE_CPU_PORT &&
 -			       !priv->port_br_dev[entry->oport]);
 +			       !ppe_flow_side_bridged(priv, entry->oport,
@@ -41908,11 +41768,11 @@ index 51762726d3..4bbbc2cb82 100644
 +
  /* Find where the uplink device - or, unnamed, the upload shaper's - meets the
   * switch, the way the flowtable resolves a device: down through PPPoE and
-  * VLAN to a port of this switch. A path that does not reach one leaves
-@@ -1373,16 +1767,25 @@ static void ppe_flow_shaper_drop(struct qca_ppe_priv *priv, bool upload)
-  * tag off for a port that is an untagged one (br_fill_forward_path()). With
-  * two tags on the port only the topmost VID and no protocol are recorded, as
-  * nothing that builds the uplink's frames puts on more than one tag.
+  * VLAN to a port of this switch. Without a named uplink, a path that reaches
+@@ -1382,18 +1776,27 @@ static void ppe_flow_shaper_drop(struct qca_ppe_priv *priv, bool upload)
+  * reach with the other switch's tag. No port of this switch is such an uplink
+  * (PPE_UL_NONE), and none is a named uplink that has no path, as a PPPoE
+  * session that is down: what another routed port carries is not its traffic.
 + *
 + * A VLAN-aware bridge's hop names the bridge VLAN the path is in, its PVID
 + * or that of the VLAN device above it (br_vlan_fill_forward_path_pvid()),
@@ -41924,12 +41784,14 @@ index 51762726d3..4bbbc2cb82 100644
   */
  static bool ppe_flow_shaper_path(struct qca_ppe_priv *priv)
  {
--	int port = -1, vid = 0, sid = 0, i;
-+	int port = -1, vid = 0, sid = 0, sw = 0, svid = 0, vlan = 0, i;
+ 	int port = *priv->uplink_name ? PPE_UL_NONE : PPE_UL_UNKNOWN;
+-	int vid = 0, sid = 0, i;
++	int vid = 0, sid = 0, sw = 0, svid = 0, vlan = 0, i;
  	u64 h_dest = 0, h_source = 0;
  	__be16 tpid = 0;
  	struct net_device_path_ctx ctx = {};
  	struct net_device_path_stack stack;
+ 	struct dsa_port *dp = NULL;
 +	const struct ppe_sw_port *sp;
  	struct net_device *dev;
 -	bool changed;
@@ -41937,7 +41799,7 @@ index 51762726d3..4bbbc2cb82 100644
  
  	lockdep_assert_held(&priv->flow_lock);
  
-@@ -1401,35 +1804,87 @@ static bool ppe_flow_shaper_path(struct qca_ppe_priv *priv)
+@@ -1411,35 +1814,88 @@ static bool ppe_flow_shaper_path(struct qca_ppe_priv *priv)
  				h_dest = ether_addr_to_u64(path->encap.h_dest);
  				break;
  			case DEV_PATH_VLAN:
@@ -41955,8 +41817,8 @@ index 51762726d3..4bbbc2cb82 100644
  				break;
  			case DEV_PATH_DSA:
  				dp = dsa_port_from_netdev((struct net_device *)path->dev);
--				if (!IS_ERR(dp) && dp->ds == &priv->ds)
--					port = path->dsa.port;
+-				port = !IS_ERR(dp) && dp->ds == &priv->ds ?
+-				       path->dsa.port : PPE_UL_NONE;
  				if (!h_source)
  					h_source = ether_addr_to_u64(path->dev->dev_addr);
 -				break;
@@ -41973,7 +41835,8 @@ index 51762726d3..4bbbc2cb82 100644
 +				 * after it is not the uplink.
 +				 */
 +				sp = ppe_sw_port_get(priv, path->dev->ifindex);
-+				port = -1;
++				port = sp && !*priv->uplink_name ?
++				       PPE_UL_UNKNOWN : PPE_UL_NONE;
 +				if (sp && vlan >= 0 && ppe_flow_path_ctag(&stack, i)) {
 +					u16 outer, inner;
 +
@@ -42031,7 +41894,7 @@ index 51762726d3..4bbbc2cb82 100644
  	priv->ul_vid = vid;
  	priv->ul_tpid = tpid;
  	priv->ul_sid = sid;
-@@ -1492,6 +1947,24 @@ static void ppe_flow_ndev_refresh(struct qca_ppe_priv *priv)
+@@ -1514,6 +1970,24 @@ static void ppe_flow_ndev_refresh(struct qca_ppe_priv *priv)
  	rcu_read_unlock();
  }
  
@@ -42056,7 +41919,7 @@ index 51762726d3..4bbbc2cb82 100644
  /* A shaper is named, and the device of that name can go and come back with
   * another ifindex: a PPPoE session that reconnects brings up a new ppp
   * device. While it is gone that direction is not shaped rather than sent
-@@ -1590,6 +2063,128 @@ static void ppe_flow_drop_mtu(struct qca_ppe_priv *priv,
+@@ -1610,6 +2084,128 @@ static void ppe_flow_drop_mtu(struct qca_ppe_priv *priv,
  			ppe_flow_drop(priv, entry);
  }
  
@@ -42185,7 +42048,7 @@ index 51762726d3..4bbbc2cb82 100644
  /* Each half of the size check follows the device that owns it: the routing
   * domain's MRU follows the device that routes for the port, and the egress size
   * a flow was built with follows the port itself and the device outside the
-@@ -1615,6 +2210,15 @@ static int ppe_flow_netdev_event(struct notifier_block *nb, unsigned long event,
+@@ -1635,6 +2231,15 @@ static int ppe_flow_netdev_event(struct notifier_block *nb, unsigned long event,
  	struct dsa_port *dp;
  	int i, port;
  
@@ -42201,7 +42064,7 @@ index 51762726d3..4bbbc2cb82 100644
  	if (event == NETDEV_REGISTER || event == NETDEV_UNREGISTER ||
  	    event == NETDEV_CHANGENAME || event == NETDEV_UP) {
  		guard(mutex)(&priv->flow_lock);
-@@ -1718,6 +2322,29 @@ void ppe_flow_drop_vp(struct qca_ppe_priv *priv, int vp,
+@@ -1738,6 +2343,29 @@ void ppe_flow_drop_vp(struct qca_ppe_priv *priv, int vp,
  	}
  }
  
@@ -42231,7 +42094,7 @@ index 51762726d3..4bbbc2cb82 100644
  /* The routing domain a set of flows was built for is going away. Their entries
   * name its VSI as the ingress they match on, and that number is about to be
   * handed to another domain, so they cannot be left behind: they would match the
-@@ -1745,7 +2372,7 @@ void ppe_flow_purge_vsi(struct qca_ppe_priv *priv, u32 vsi)
+@@ -1765,7 +2393,7 @@ void ppe_flow_purge_vsi(struct qca_ppe_priv *priv, u32 vsi)
  	 */
  	for (i = 0; i < PPE_PPPOE_SESSIONS; i++)
  		if (priv->uplink[i].ref && !priv->uplink[i].vid &&
@@ -42240,7 +42103,7 @@ index 51762726d3..4bbbc2cb82 100644
  			mask |= BIT(i);
  	ppe_flow_drop_uplinks(priv, mask);
  }
-@@ -1762,6 +2389,7 @@ static void ppe_flow_purge_ingress(struct qca_ppe_priv *priv,
+@@ -1782,6 +2410,7 @@ static void ppe_flow_purge_ingress(struct qca_ppe_priv *priv,
  
  	list_for_each_entry_safe(entry, tmp, &priv->flow_list, list) {
  		if (entry->iport != up->port || entry->ivid != up->vid ||
@@ -42248,16 +42111,16 @@ index 51762726d3..4bbbc2cb82 100644
  		    entry->src_if == up->l3_if)
  			continue;
  
-@@ -1814,17 +2442,18 @@ static bool ppe_cpu_xmit_ok(const struct ppe_flow_data *data)
-  * second routed port, a DMZ or another VLAN on the WAN port is not, and its
-  * flows stay in hardware. Until the path is known, any routed port is.
+@@ -1836,17 +2465,18 @@ static bool ppe_cpu_xmit_ok(const struct ppe_flow_data *data)
+  * device leads to no port, any routed port is. With an uplink on another
+  * switch, or a named one that is down, none is.
   */
 -static bool ppe_flow_on_uplink(struct qca_ppe_priv *priv, int port, u16 vid,
 -			       u16 sid, bool upload)
 +static bool ppe_flow_on_uplink(struct qca_ppe_priv *priv, int port, int sw,
 +			       u16 svid, u16 vid, u16 sid, bool upload)
  {
- 	if (priv->ul_port < 0)
+ 	if (priv->ul_port == PPE_UL_UNKNOWN)
 -		return !priv->port_br_dev[port];
 +		return !ppe_flow_side_bridged(priv, port, sw);
  
@@ -42272,7 +42135,7 @@ index 51762726d3..4bbbc2cb82 100644
  }
  
  static bool ppe_flow_ul_push(struct qca_ppe_priv *priv);
-@@ -1849,7 +2478,7 @@ static int ppe_flow_shape(struct qca_ppe_priv *priv, struct ppe_flow_data *data,
+@@ -1871,7 +2501,7 @@ static int ppe_flow_shape(struct qca_ppe_priv *priv, struct ppe_flow_data *data,
  		return port;
  
  	if (ul && port != QCA_PPE_CPU_PORT &&
@@ -42281,7 +42144,7 @@ index 51762726d3..4bbbc2cb82 100644
  			       data->vlan_valid ? data->vlan_id : 0,
  			       data->pppoe_valid ? data->pppoe_sid : 0, true)) {
  		ppe_flow_xdev_set(priv, entry, ul);
-@@ -1872,13 +2501,15 @@ static int ppe_flow_shape(struct qca_ppe_priv *priv, struct ppe_flow_data *data,
+@@ -1895,13 +2525,15 @@ static int ppe_flow_shape(struct qca_ppe_priv *priv, struct ppe_flow_data *data,
  	 * frame then goes through the shaper or straight to its device.
  	 */
  	if (dl && !data->pppoe_valid &&
@@ -42298,7 +42161,7 @@ index 51762726d3..4bbbc2cb82 100644
  		return QCA_PPE_CPU_PORT;
  	}
  
-@@ -2264,6 +2895,7 @@ struct ppe_ul_path {
+@@ -2287,6 +2919,7 @@ struct ppe_ul_path {
  	u64 h_source;
  	int dev;
  	int port;
@@ -42306,7 +42169,7 @@ index 51762726d3..4bbbc2cb82 100644
  	u16 vid;
  	__be16 tpid;
  	u16 sid;
-@@ -2277,6 +2909,7 @@ static void ppe_flow_ul_read(struct qca_ppe_priv *priv, struct ppe_ul_path *ul)
+@@ -2300,6 +2933,7 @@ static void ppe_flow_ul_read(struct qca_ppe_priv *priv, struct ppe_ul_path *ul)
  		seq = read_seqbegin(&priv->ul_seq);
  		ul->dev = priv->ul_dev;
  		ul->port = priv->ul_port;
@@ -42314,7 +42177,7 @@ index 51762726d3..4bbbc2cb82 100644
  		ul->vid = priv->ul_vid;
  		ul->tpid = priv->ul_tpid;
  		ul->sid = priv->ul_sid;
-@@ -2318,7 +2951,7 @@ static int ppe_shaper_ul_frame(struct qca_ppe_priv *priv, struct sk_buff *skb,
+@@ -2341,7 +2975,7 @@ static int ppe_shaper_ul_frame(struct qca_ppe_priv *priv, struct sk_buff *skb,
  
  	if (skb->ip_summed == CHECKSUM_PARTIAL && skb_checksum_help(skb))
  		return -1;
@@ -42323,7 +42186,7 @@ index 51762726d3..4bbbc2cb82 100644
  			 conduit->needed_headroom))
  		return -1;
  
-@@ -2330,13 +2963,25 @@ static int ppe_shaper_ul_frame(struct qca_ppe_priv *priv, struct sk_buff *skb,
+@@ -2353,13 +2987,25 @@ static int ppe_shaper_ul_frame(struct qca_ppe_priv *priv, struct sk_buff *skb,
  	ph->code = 0;
  	ph->sid = htons(ul.sid);
  	ph->length = htons(len + sizeof(proto));
@@ -42352,16 +42215,16 @@ index 51762726d3..4bbbc2cb82 100644
  		__vlan_hwaccel_put_tag(skb, ul.tpid, ul.vid);
  
  	return ul.port;
-@@ -2633,14 +3278,19 @@ static bool ppe_flow_push_parse(struct sk_buff *skb, u16 vid)
+@@ -2656,14 +3302,19 @@ static bool ppe_flow_push_parse(struct sk_buff *skb, u16 vid)
  {
  	unsigned int off = ETH_HLEN;
  	__be16 type = eth_hdr(skb)->h_proto;
 +	int tags = 0;
- 
--	if (eth_type_vlan(type)) {
++
 +	if (!eth_type_vlan(type) && vid)
 +		__vlan_hwaccel_put_tag(skb, htons(ETH_P_8021Q), vid);
-+
+ 
+-	if (eth_type_vlan(type)) {
 +	/* The S-tag of a switch port that its switch tags in 802.1ad has the
 +	 * C-tag of the uplink's VLAN inside.
 +	 */
@@ -42375,7 +42238,7 @@ index 51762726d3..4bbbc2cb82 100644
  	}
  
  	if (type == htons(ETH_P_PPP_SES)) {
-@@ -2946,9 +3596,22 @@ bool ppe_flow_xmit(struct dsa_switch *ds, struct sk_buff *skb, u32 flow)
+@@ -2969,9 +3620,22 @@ bool ppe_flow_xmit(struct dsa_switch *ds, struct sk_buff *skb, u32 flow)
  	 * carries it either way.
  	 */
  	if (xdev & PPE_XDEV_DL) {
@@ -42399,22 +42262,20 @@ index 51762726d3..4bbbc2cb82 100644
  		shaper = rcu_dereference_bh(priv->dl_ndev);
  		if (likely(shaper && netif_running(shaper))) {
  			skb->dev = shaper;
-@@ -3212,6 +3875,14 @@ static int ppe_flow_egress_path(struct qca_ppe_priv *priv,
- 	odp = dsa_to_port(&priv->ds, port);
- 	eg_mtu = odp->user->mtu + ETH_HLEN +
- 		 (data->vlan_valid && push ? VLAN_HLEN : 0);
+@@ -3237,6 +3901,12 @@ static int ppe_flow_egress_path(struct qca_ppe_priv *priv,
+ 	eg_mtu = odp->user->mtu -
+ 		 (data->pppoe_valid && push ? PPPOE_SES_HLEN : 0);
+ 	eg_mtu = min_t(u32, eg_mtu, tuple->mtu);
 +	/* For a tag_8021q switch port the conduit stands in, and is larger
 +	 * by the tag; the switch port's own size is the one that counts.
 +	 */
 +	if (data->sw_mtu)
-+		eg_mtu = min_t(u32, eg_mtu, data->sw_mtu + ETH_HLEN +
-+					    (push ? VLAN_HLEN *
-+						    (!!data->osvid +
-+						     data->vlan_valid) : 0));
++		eg_mtu = min_t(u32, eg_mtu, data->sw_mtu -
++			       (data->pppoe_valid && push ? PPPOE_SES_HLEN : 0));
  	/* A flow handed to a host device leaves at that device's size: the
  	 * uplink's, which for PPPoE is under the port's, or for a flow routed
  	 * out of the CPU port the size of the device outside the switch, not
-@@ -3260,6 +3931,12 @@ static int ppe_flow_egress_path(struct qca_ppe_priv *priv,
+@@ -3285,6 +3955,12 @@ static int ppe_flow_egress_path(struct qca_ppe_priv *priv,
  	ppe_entry_set(nh, PPE_NEXTHOP_PORT_OFF, PPE_NEXTHOP_PORT_LEN, nh_port);
  	ppe_entry_set(nh, PPE_NEXTHOP_POST_L3_IF_OFF,
  		      PPE_NEXTHOP_POST_L3_IF_LEN, eg_l3_if);
@@ -42427,7 +42288,7 @@ index 51762726d3..4bbbc2cb82 100644
  	if (data->vlan_valid && push) {
  		ppe_entry_set(nh, PPE_NEXTHOP_CTAG_FMT_OFF,
  			      PPE_NEXTHOP_CTAG_FMT_LEN, 1);
-@@ -3351,11 +4028,12 @@ static int ppe_flow_alloc_egress(struct qca_ppe_priv *priv,
+@@ -3376,11 +4052,12 @@ static int ppe_flow_alloc_egress(struct qca_ppe_priv *priv,
  	 * bridge classifies, arrives the same way on this port; set the port up
  	 * to route it so that direction offloads too.
  	 */
@@ -42442,7 +42303,7 @@ index 51762726d3..4bbbc2cb82 100644
  		if (ret < 0)
  			goto err;
  		entry->uplink = ret;
-@@ -3410,7 +4088,7 @@ static void ppe_flow_dev_add(struct net_device *dev, bool rx, u32 pkts,
+@@ -3435,7 +4112,7 @@ static void ppe_flow_dev_add(struct net_device *dev, bool rx, u32 pkts,
  		u64_stats_add(rx ? &s->rx_packets : &s->tx_packets, pkts);
  		u64_stats_add(rx ? &s->rx_bytes : &s->tx_bytes, bytes);
  		u64_stats_update_end(&s->syncp);
@@ -42451,7 +42312,7 @@ index 51762726d3..4bbbc2cb82 100644
  		struct pcpu_sw_netstats *s = this_cpu_ptr(dev->tstats);
  
  		u64_stats_update_begin(&s->syncp);
-@@ -3438,6 +4116,47 @@ static void ppe_flow_account_side(struct qca_ppe_priv *priv, int port,
+@@ -3463,6 +4140,47 @@ static void ppe_flow_account_side(struct qca_ppe_priv *priv, int port,
  	}
  }
  
@@ -42499,7 +42360,7 @@ index 51762726d3..4bbbc2cb82 100644
  /* What the hardware forwarded never crossed the software interfaces on the
   * way: the bridge a port is in and the VLAN interface of the VLAN the frame
   * carries, received on the ingress side and sent on the egress side. Their
-@@ -3455,17 +4174,30 @@ static void ppe_flow_account(struct qca_ppe_priv *priv,
+@@ -3480,17 +4198,30 @@ static void ppe_flow_account(struct qca_ppe_priv *priv,
  {
  	lockdep_assert_held(&priv->flow_lock);
  
@@ -42535,7 +42396,7 @@ index 51762726d3..4bbbc2cb82 100644
  	rcu_read_unlock();
  }
  
-@@ -3508,13 +4240,29 @@ static void ppe_flow_entry_destroy(struct qca_ppe_priv *priv,
+@@ -3533,13 +4264,29 @@ static void ppe_flow_entry_destroy(struct qca_ppe_priv *priv,
  	ppe_flow_free_ingress(priv, entry);
  }
  
@@ -42568,7 +42429,7 @@ index 51762726d3..4bbbc2cb82 100644
  {
  	u32 fwd;
  
-@@ -3535,12 +4283,22 @@ static void ppe_flow_encode(struct ppe_flow_data *data, bool v6, bool snat,
+@@ -3560,12 +4307,22 @@ static void ppe_flow_encode(struct ppe_flow_data *data, bool v6, bool snat,
  		      PPE_FLOW_AGE_MAX);
  	ppe_entry_set(fw, PPE_FLOW_E_PRI_PROFILE_OFF,
  		      PPE_FLOW_E_PRI_PROFILE_LEN, data->priority);
@@ -42595,7 +42456,7 @@ index 51762726d3..4bbbc2cb82 100644
  	if (snat)
  		ppe_entry_set(fw, PPE_FLOW_E_NEW_PORT_OFF,
  			      PPE_FLOW_E_NEW_PORT_LEN, ntohs(data->sport_new));
-@@ -3582,6 +4340,24 @@ static int ppe_flow_reject(struct qca_ppe_priv *priv, enum ppe_flow_reject why)
+@@ -3607,6 +4364,24 @@ static int ppe_flow_reject(struct qca_ppe_priv *priv, enum ppe_flow_reject why)
  	return -EOPNOTSUPP;
  }
  
@@ -42620,7 +42481,7 @@ index 51762726d3..4bbbc2cb82 100644
  static int ppe_flow_offload_replace(struct ppe_flow_block *fb,
  				    struct flow_cls_offload *f)
  {
-@@ -3592,13 +4368,16 @@ static int ppe_flow_offload_replace(struct ppe_flow_block *fb,
+@@ -3617,7 +4392,8 @@ static int ppe_flow_offload_replace(struct ppe_flow_block *fb,
  	struct ppe_flow_entry *entry;
  	struct ppe_flow_data data = {};
  	struct flow_action_entry *act;
@@ -42630,15 +42491,20 @@ index 51762726d3..4bbbc2cb82 100644
  	int i, ret, nfw, nhw, iport;
  	u8 vp = 0;
  
- 	guard(mutex)(&priv->flow_lock);
- 	guard(mutex)(&priv->vlan_lock);
+@@ -3626,9 +4402,12 @@ static int ppe_flow_offload_replace(struct ppe_flow_block *fb,
  
-+	ppe_flow_shaper_recheck(priv);
-+
+ 	/* A session that pppd attaches to a ppp device that is up already, as
+ 	 * its demand option does, changes the path without a netdev event.
++	 * Without a shaper, only a path through a bridge is walked again.
+ 	 */
+ 	if (priv->ul_shaper || priv->dl_shaper)
+ 		ppe_flow_shaper_resolve(priv);
++	else
++		ppe_flow_shaper_recheck(priv);
+ 
  	if (!flow_rule_match_key(rule, FLOW_DISSECTOR_KEY_META) ||
  	    !flow_rule_match_key(rule, FLOW_DISSECTOR_KEY_CONTROL) ||
- 	    !flow_rule_match_key(rule, FLOW_DISSECTOR_KEY_BASIC))
-@@ -3619,8 +4398,17 @@ static int ppe_flow_offload_replace(struct ppe_flow_block *fb,
+@@ -3650,8 +4429,17 @@ static int ppe_flow_offload_replace(struct ppe_flow_block *fb,
  		    ppe_flow_uplink_dev(priv, match.key->ingress_ifindex)) {
  			iport = priv->ul_port;
  			data.ivid = priv->ul_vid;
@@ -42656,7 +42522,7 @@ index 51762726d3..4bbbc2cb82 100644
  		/* A bridge port outside the switch is classified into the
  		 * bridge's VSI by its virtual port, as the switch's own are.
  		 * Virtual ports are devices of the initial namespace.
-@@ -3661,6 +4449,27 @@ static int ppe_flow_offload_replace(struct ppe_flow_block *fb,
+@@ -3692,6 +4480,27 @@ static int ppe_flow_offload_replace(struct ppe_flow_block *fb,
  		data.ivid = match.key->vlan_id;
  	}
  
@@ -42684,7 +42550,7 @@ index 51762726d3..4bbbc2cb82 100644
  	/* A replace for a cookie already held is the kernel refreshing a flow
  	 * whose packets it saw in the software path. If the hardware entry is
  	 * intact and its port still classifies into the VSI it is keyed on, the
-@@ -3672,9 +4481,11 @@ static int ppe_flow_offload_replace(struct ppe_flow_block *fb,
+@@ -3703,9 +4512,11 @@ static int ppe_flow_offload_replace(struct ppe_flow_block *fb,
  	entry = rhashtable_lookup_fast(&priv->flow_table, &f->cookie,
  				       ppe_flow_ht_params);
  	if (entry) {
@@ -42697,7 +42563,7 @@ index 51762726d3..4bbbc2cb82 100644
  		    ppe_flow_entry_age(priv, entry) >= 0)
  			return 0;
  
-@@ -3777,7 +4588,24 @@ static int ppe_flow_offload_replace(struct ppe_flow_block *fb,
+@@ -3808,7 +4619,24 @@ static int ppe_flow_offload_replace(struct ppe_flow_block *fb,
  		if (data.vlan_valid || data.pppoe_valid || !dp->user)
  			return ppe_flow_reject(priv, PPE_REJECT_ACTION);
  
@@ -42722,7 +42588,7 @@ index 51762726d3..4bbbc2cb82 100644
  		data.vlan_id = priv->ul_vid;
  		data.vlan_valid = !!priv->ul_vid;
  		data.pppoe_sid = priv->ul_sid;
-@@ -3791,8 +4619,38 @@ static int ppe_flow_offload_replace(struct ppe_flow_block *fb,
+@@ -3822,8 +4650,38 @@ static int ppe_flow_offload_replace(struct ppe_flow_block *fb,
  		}
  	}
  
@@ -42763,7 +42629,7 @@ index 51762726d3..4bbbc2cb82 100644
  		return ppe_flow_reject(priv, PPE_REJECT_L2);
  
  	i = ppe_flow_port_by_ifindex(priv, dev_net(data.odev),
-@@ -3800,6 +4658,38 @@ static int ppe_flow_offload_replace(struct ppe_flow_block *fb,
+@@ -3831,6 +4689,38 @@ static int ppe_flow_offload_replace(struct ppe_flow_block *fb,
  	if (i >= 0 && ppe_port_host_qdisc(priv, i))
  		return ppe_flow_reject(priv, PPE_REJECT_HOST_QDISC);
  
@@ -42802,7 +42668,7 @@ index 51762726d3..4bbbc2cb82 100644
  	switch (data.addr_type) {
  	case FLOW_DISSECTOR_KEY_IPV4_ADDRS: {
  		struct flow_match_ipv4_addrs match;
-@@ -3839,8 +4729,11 @@ static int ppe_flow_offload_replace(struct ppe_flow_block *fb,
+@@ -3870,8 +4760,11 @@ static int ppe_flow_offload_replace(struct ppe_flow_block *fb,
  	data.sport_new = data.sport;
  	data.dport_new = data.dport;
  
@@ -42815,7 +42681,7 @@ index 51762726d3..4bbbc2cb82 100644
  			continue;
  
  		switch (act->mangle.htype) {
-@@ -3892,6 +4785,11 @@ static int ppe_flow_offload_replace(struct ppe_flow_block *fb,
+@@ -3923,6 +4816,11 @@ static int ppe_flow_offload_replace(struct ppe_flow_block *fb,
  	entry->in_uplink = -1;
  	entry->session = -1;
  	entry->iport = iport;
@@ -42827,7 +42693,7 @@ index 51762726d3..4bbbc2cb82 100644
  	entry->proto = data.l4proto;
  	entry->port[0] = data.sport_new;
  	entry->port[1] = data.dport_new;
-@@ -3904,7 +4802,8 @@ static int ppe_flow_offload_replace(struct ppe_flow_block *fb,
+@@ -3935,7 +4833,8 @@ static int ppe_flow_offload_replace(struct ppe_flow_block *fb,
  		entry->addr.v4[1] = data.v4_dst_new;
  	}
  
@@ -42837,7 +42703,7 @@ index 51762726d3..4bbbc2cb82 100644
  	if (ret) {
  		priv->flow_reject[ret == -EOPNOTSUPP ? PPE_REJECT_INGRESS_VLAN :
  				  PPE_REJECT_RESOURCE]++;
-@@ -3913,7 +4812,11 @@ static int ppe_flow_offload_replace(struct ppe_flow_block *fb,
+@@ -3944,7 +4843,11 @@ static int ppe_flow_offload_replace(struct ppe_flow_block *fb,
  
  	/* ppe_flow_shape() tells a virtual port's flow by it. */
  	entry->vpf.key.vp = vp;
@@ -42850,7 +42716,7 @@ index 51762726d3..4bbbc2cb82 100644
  	if (ret) {
  		priv->flow_reject[ret == -ENOSPC ? PPE_REJECT_RESOURCE :
  				  PPE_REJECT_EGRESS_PORT]++;
-@@ -3950,8 +4853,13 @@ static int ppe_flow_offload_replace(struct ppe_flow_block *fb,
+@@ -3981,8 +4884,13 @@ static int ppe_flow_offload_replace(struct ppe_flow_block *fb,
  		}
  	}
  
@@ -42866,7 +42732,7 @@ index 51762726d3..4bbbc2cb82 100644
  
  	nfw = v6 ? PPE_FLOW_ENTRY_WORDS_V6 : PPE_FLOW_ENTRY_WORDS_V4;
  	nhw = v6 ? PPE_HOST_ENTRY_WORDS_V6 : PPE_HOST_ENTRY_WORDS_V4;
-@@ -4046,6 +4954,8 @@ static int ppe_flow_offload_stats(struct qca_ppe_priv *priv,
+@@ -4077,6 +4985,8 @@ static int ppe_flow_offload_stats(struct qca_ppe_priv *priv,
  				       ppe_flow_ht_params);
  	if (!entry)
  		return -ENOENT;
@@ -42875,7 +42741,7 @@ index 51762726d3..4bbbc2cb82 100644
  
  	/* The hit counter does not advance for every forwarding type, but any
  	 * hit rewinds the entry's age to its maximum while the hardware
-@@ -4397,6 +5307,7 @@ int ppe_flow_offload_init(struct qca_ppe_priv *priv)
+@@ -4467,6 +5377,7 @@ int ppe_flow_offload_init(struct qca_ppe_priv *priv)
  		return -ENOMEM;
  
  	INIT_LIST_HEAD(&priv->flow_list);
@@ -42883,30 +42749,32 @@ index 51762726d3..4bbbc2cb82 100644
  
  	ret = ppe_shaper_md_alloc(priv);
  	if (ret)
-@@ -4426,6 +5337,8 @@ int ppe_flow_offload_init(struct qca_ppe_priv *priv)
+@@ -4495,10 +5406,23 @@ int ppe_flow_offload_init(struct qca_ppe_priv *priv)
+ 
  void ppe_flow_offload_exit(struct qca_ppe_priv *priv)
  {
- 	struct ppe_flow_entry *entry, *tmp;
 +	struct ppe_sw_port *sp;
 +	unsigned long idx;
  	int i;
  
  	unregister_netdevice_notifier(&priv->netdev_nb);
-@@ -4436,6 +5349,12 @@ void ppe_flow_offload_exit(struct qca_ppe_priv *priv)
- 	list_for_each_entry_safe(entry, tmp, &priv->flow_list, list) {
- 		ppe_flow_free(priv, entry);
- 	}
+ 	cancel_delayed_work_sync(&priv->sparse_work);
++
++	mutex_lock(&priv->flow_lock);
++	mutex_lock(&priv->vlan_lock);
 +	xa_for_each(&priv->sw_ports, idx, sp) {
 +		if (sp->stag)
 +			ppe_sw_core_set(priv, sp->port, -1);
 +		kfree(sp);
 +	}
 +	xa_destroy(&priv->sw_ports);
- 	mutex_unlock(&priv->vlan_lock);
- 	mutex_unlock(&priv->flow_lock);
++	mutex_unlock(&priv->vlan_lock);
++	mutex_unlock(&priv->flow_lock);
  	/* The entries' callbacks are code of this module. */
+ 	rcu_barrier();
+ 
 diff --git a/target/linux/qualcommax/files/drivers/net/ethernet/qualcomm/qca_ppe_main.c b/target/linux/qualcommax/files/drivers/net/ethernet/qualcomm/qca_ppe_main.c
-index 2ab59df2f7..241f80dc2f 100644
+index 7764e50c02..ca77e9fe2b 100644
 --- a/target/linux/qualcommax/files/drivers/net/ethernet/qualcomm/qca_ppe_main.c
 +++ b/target/linux/qualcommax/files/drivers/net/ethernet/qualcomm/qca_ppe_main.c
 @@ -14,6 +14,7 @@
@@ -42960,54 +42828,7 @@ index 2ab59df2f7..241f80dc2f 100644
  static void ppe_port_mtu_set(struct qca_ppe_priv *priv, int port,
  			     u32 frame_size)
  {
-@@ -969,6 +993,35 @@ static int qca_ppe_devlink_info_get(struct dsa_switch *ds,
- 					      buf);
- }
- 
-+/* The PHY's SerDes has to be reset after the UNIPHY, and qca807x resets it
-+ * only when DSA connects the first port.
-+ */
-+static int ppe_shared_lane_init(struct dsa_switch *ds)
-+{
-+	struct phylink_pcs *pcs;
-+	phy_interface_t mode;
-+	struct dsa_port *dp;
-+
-+	dsa_switch_for_each_user_port(dp, ds) {
-+		if (of_get_phy_mode(dp->dn, &mode) ||
-+		    (mode != PHY_INTERFACE_MODE_PSGMII &&
-+		     mode != PHY_INTERFACE_MODE_QSGMII))
-+			continue;
-+
-+		pcs = fwnode_pcs_get(of_fwnode_handle(dp->dn), 0);
-+		if (pcs == ERR_PTR(-ENODEV))
-+			return -EPROBE_DEFER;
-+		if (IS_ERR(pcs))
-+			continue;
-+
-+		/* After an error phylink configures it again at port up */
-+		pcs->ops->pcs_config(pcs, PHYLINK_PCS_NEG_INBAND_ENABLED,
-+				     mode, NULL, false);
-+	}
-+
-+	return 0;
-+}
-+
- static int qca_ppe_setup(struct dsa_switch *ds)
- {
- 	struct qca_ppe_priv *priv = ds_to_priv(ds);
-@@ -979,6 +1032,10 @@ static int qca_ppe_setup(struct dsa_switch *ds)
- 	u32 val;
- 	int i, ret;
- 
-+	ret = ppe_shared_lane_init(ds);
-+	if (ret)
-+		return ret;
-+
- 	port_mask = BIT(num_ports) - 1;
- 	frame_size = PPE_DEFAULT_MTU + 2 * VLAN_HLEN;
- 
-@@ -3067,6 +3124,87 @@ static const struct dsa_switch_ops qca_ppe_ops = {
+@@ -3102,6 +3126,87 @@ static const struct dsa_switch_ops qca_ppe_ops = {
  	.devlink_sb_occ_tc_port_bind_get = qca_ppe_devlink_sb_occ_tc_port_bind_get,
  };
  
@@ -43095,7 +42916,7 @@ index 2ab59df2f7..241f80dc2f 100644
  static void ppe_mac_hw_init(struct qca_ppe_priv *priv)
  {
  	const struct ppe_data *d = priv->data;
-@@ -3340,6 +3478,7 @@ static int qca_ppe_probe(struct platform_device *pdev)
+@@ -3375,6 +3480,7 @@ static int qca_ppe_probe(struct platform_device *pdev)
  	spin_lock_init(&priv->mib_lock);
  	mutex_init(&priv->flow_lock);
  	mutex_init(&priv->vlan_lock);
@@ -43103,7 +42924,7 @@ index 2ab59df2f7..241f80dc2f 100644
  	INIT_DELAYED_WORK(&priv->mib_work, ppe_mib_work);
  
  	priv->port_mib = devm_kcalloc(&pdev->dev,
-@@ -3501,6 +3640,8 @@ static const struct ppe_data ipq8074_ppe_data = {
+@@ -3534,6 +3640,8 @@ static const struct ppe_data ipq8074_ppe_data = {
  };
  
  static const struct of_device_id qca_ppe_of_match[] = {
@@ -43113,7 +42934,7 @@ index 2ab59df2f7..241f80dc2f 100644
  	{ .compatible = "qualcomm,ipq8074-ppe", .data = &ipq8074_ppe_data },
  	{},
 diff --git a/target/linux/qualcommax/files/drivers/net/ethernet/qualcomm/qca_ppe_scheduler.c b/target/linux/qualcommax/files/drivers/net/ethernet/qualcomm/qca_ppe_scheduler.c
-index 44e28222e4..e6adf4addd 100644
+index fe3f5b92c9..ec7f5063f4 100644
 --- a/target/linux/qualcommax/files/drivers/net/ethernet/qualcomm/qca_ppe_scheduler.c
 +++ b/target/linux/qualcommax/files/drivers/net/ethernet/qualcomm/qca_ppe_scheduler.c
 @@ -6,6 +6,7 @@
@@ -43270,7 +43091,7 @@ index 44e28222e4..e6adf4addd 100644
  }
  
  const struct psch_tdm_data cppe_psch_tdm_data = {
-@@ -1802,10 +1843,22 @@ static u32 ppe_port_frame_len(struct qca_ppe_priv *priv, int port)
+@@ -1803,10 +1844,22 @@ static u32 ppe_port_frame_len(struct qca_ppe_priv *priv, int port)
  #define PPE_AC_MIN_FRAMES	8
  
  /* The CPU port's third band: the queues priorities eight and up select
@@ -43294,7 +43115,7 @@ index 44e28222e4..e6adf4addd 100644
  
  static u32 ppe_ac_bufs(struct qca_ppe_priv *priv, int port, u64 rate_bps,
  		       u32 limit, u32 ceiling)
-@@ -1947,20 +2000,28 @@ static void __ppe_port_queue_limit_set(struct qca_ppe_priv *priv, int port)
+@@ -1948,20 +2001,28 @@ static void __ppe_port_queue_limit_set(struct qca_ppe_priv *priv, int port)
  	if (port == QCA_PPE_CPU_PORT) {
  		u32 def = ppe_ac_uni_default(priv);
  
@@ -43332,7 +43153,7 @@ index 44e28222e4..e6adf4addd 100644
  		ppe_pause_update(priv);
  		return;
  	}
-@@ -2164,12 +2225,16 @@ static void ppe_aqm_rebuild(struct qca_ppe_priv *priv)
+@@ -2165,12 +2226,16 @@ static void ppe_aqm_rebuild(struct qca_ppe_priv *priv)
  	a->nqueues = 0;
  	a->ngroups = 0;
  
@@ -43352,9 +43173,9 @@ index 44e28222e4..e6adf4addd 100644
 +						ppe_port_frame_len(priv,
 +								   QCA_PPE_CPU_PORT));
  
- 	/* Before the switch registers and after it goes, there is no tree. */
- 	if (!priv->ds.dst)
-@@ -3832,9 +3897,10 @@ static void ppe_rate_limit_init(struct qca_ppe_priv *priv)
+ 	/* Before the switch registers and after it goes, there is no tree. DSA
+ 	 * leaves a pointer to the freed one in ds.dst.
+@@ -3835,9 +3900,10 @@ static void ppe_rate_limit_init(struct qca_ppe_priv *priv)
   * meter drops where this delays.
   *
   * What is shaped is the port's third band, the queue priorities eight and up
@@ -43368,7 +43189,7 @@ index 44e28222e4..e6adf4addd 100644
   */
  static int ppe_cpu_port_dl_set(struct qca_ppe_priv *priv, u64 rate_bps)
  {
-@@ -3868,8 +3934,26 @@ static int ppe_cpu_port_dl_set(struct qca_ppe_priv *priv, u64 rate_bps)
+@@ -3871,8 +3937,26 @@ static int ppe_cpu_port_dl_set(struct qca_ppe_priv *priv, u64 rate_bps)
  	return 0;
  }
  
@@ -43396,7 +43217,7 @@ index 44e28222e4..e6adf4addd 100644
  {
  	struct qca_ppe_priv *priv = ds_to_priv(dsa_devlink_to_ds(dl));
  
-@@ -3895,7 +3979,7 @@ enum {
+@@ -3898,7 +3982,7 @@ enum {
  };
  
  static int ppe_uplink_param_get(struct devlink *dl, u32 id,
@@ -43405,7 +43226,7 @@ index 44e28222e4..e6adf4addd 100644
  {
  	struct qca_ppe_priv *priv = ds_to_priv(dsa_devlink_to_ds(dl));
  
-@@ -3913,7 +3997,7 @@ static int ppe_uplink_param_set(struct devlink *dl, u32 id,
+@@ -3916,7 +4000,7 @@ static int ppe_uplink_param_set(struct devlink *dl, u32 id,
  }
  
  static int ppe_ct_dscp_get(struct devlink *dl, u32 id,
@@ -43414,7 +43235,7 @@ index 44e28222e4..e6adf4addd 100644
  {
  	struct qca_ppe_priv *priv = ds_to_priv(dsa_devlink_to_ds(dl));
  
-@@ -3932,7 +4016,7 @@ static int ppe_ct_dscp_set(struct devlink *dl, u32 id,
+@@ -3935,7 +4019,7 @@ static int ppe_ct_dscp_set(struct devlink *dl, u32 id,
  }
  
  static int ppe_shaper_get(struct devlink *dl, u32 id,
@@ -43423,7 +43244,7 @@ index 44e28222e4..e6adf4addd 100644
  {
  	struct qca_ppe_priv *priv = ds_to_priv(dsa_devlink_to_ds(dl));
  
-@@ -3952,10 +4036,10 @@ static int ppe_shaper_set(struct devlink *dl, u32 id,
+@@ -3955,10 +4039,10 @@ static int ppe_shaper_set(struct devlink *dl, u32 id,
  }
  
  static int ppe_shaper_validate(struct devlink *dl, u32 id,
@@ -43437,18 +43258,18 @@ index 44e28222e4..e6adf4addd 100644
  		return -EINVAL;
  	}
 diff --git a/target/linux/qualcommax/files/drivers/net/ethernet/qualcomm/qca_ppe_vlan.c b/target/linux/qualcommax/files/drivers/net/ethernet/qualcomm/qca_ppe_vlan.c
-index 81af4b739d..bf9319732f 100644
+index bc0f31a354..78a5fe68e9 100644
 --- a/target/linux/qualcommax/files/drivers/net/ethernet/qualcomm/qca_ppe_vlan.c
 +++ b/target/linux/qualcommax/files/drivers/net/ethernet/qualcomm/qca_ppe_vlan.c
-@@ -214,7 +214,7 @@ int qca_ppe_vlan_setup(struct dsa_switch *ds)
+@@ -229,7 +229,7 @@ int qca_ppe_vlan_setup(struct dsa_switch *ds)
  			     PPE_EG_VSI_TAG_UNMODIFIED);
  
  	regmap_update_bits(priv->regmap, PPE_EG_BRIDGE_CONFIG,
 -			   PPE_EG_L2_EDIT_EN, PPE_EG_L2_EDIT_EN);
 +			   PPE_EG_L2_EDIT_EN, 0);
  
- 	return 0;
- }
+ 	/* An entry nobody has written holds every port as a member. */
+ 	set_bit(PPE_VSI_NO_VLAN, priv->vsi_bitmap);
 diff --git a/target/linux/qualcommax/files/drivers/net/ethernet/stmicro/stmmac/dwmac-ipq5018.c b/target/linux/qualcommax/files/drivers/net/ethernet/stmicro/stmmac/dwmac-ipq5018.c
 index 2ba4ac5d55..2493400ea2 100644
 --- a/target/linux/qualcommax/files/drivers/net/ethernet/stmicro/stmmac/dwmac-ipq5018.c

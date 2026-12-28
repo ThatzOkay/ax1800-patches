@@ -1,7 +1,7 @@
-From 878d5416421b2f2e0c39cf97f4508dc6a5c7ae59 Mon Sep 17 00:00:00 2001
+From 629493efc647f4cb7e5a6fec7e010d5114bcdec1 Mon Sep 17 00:00:00 2001
 From: Kayori <noduhgamingxd@gmail.com>
 Date: Thu, 24 Dec 2026 21:36:26 +0100
-Subject: [PATCH 05/18] qualcommax: ipq60xx: add Redmi AX5 and Xiaomi AX1800 on
+Subject: [PATCH 05/21] qualcommax: ipq60xx: add Redmi AX5 and Xiaomi AX1800 on
  qca_edma/qca_ppe
 
 ---
@@ -37,7 +37,7 @@ index a19133915e..6f9a098b82 100644
  	ubootenv_add_mtd "0:appsblenv" "0x0" "0x10000" "0x10000"
  	;;
 diff --git a/package/firmware/ipq-wifi/Makefile b/package/firmware/ipq-wifi/Makefile
-index 16c45df38f..fc799cb961 100644
+index e68de926b5..d57a2a2656 100644
 --- a/package/firmware/ipq-wifi/Makefile
 +++ b/package/firmware/ipq-wifi/Makefile
 @@ -100,6 +100,7 @@ ALLWIFIBOARDS:= \
@@ -56,7 +56,7 @@ index 16c45df38f..fc799cb961 100644
  	xiaomi_ax3600 \
  	xiaomi_ax6000 \
  	xiaomi_ax9000 \
-@@ -327,6 +329,7 @@ $(eval $(call generate-ipq-wifi-package,netgear_wax630,Netgear WAX630))
+@@ -328,6 +330,7 @@ $(eval $(call generate-ipq-wifi-package,netgear_wax630,Netgear WAX630))
  $(eval $(call generate-ipq-wifi-package,prpl_haze,prpl Haze))
  $(eval $(call generate-ipq-wifi-package,qihoo_360v6,Qihoo 360V6))
  $(eval $(call generate-ipq-wifi-package,qnap_301w,QNAP 301w))
@@ -64,7 +64,7 @@ index 16c45df38f..fc799cb961 100644
  $(eval $(call generate-ipq-wifi-package,redmi_ax6,Redmi AX6))
  $(eval $(call generate-ipq-wifi-package,skspruce_wia3300-20,SKSpruce WIA3300-20))
  $(eval $(call generate-ipq-wifi-package,spectrum_sax1v1k,Spectrum SAX1V1K))
-@@ -356,6 +359,7 @@ $(eval $(call generate-ipq-wifi-package,wallys_dr40x9,Wallys DR40X9))
+@@ -357,6 +360,7 @@ $(eval $(call generate-ipq-wifi-package,wallys_dr40x9,Wallys DR40X9))
  $(eval $(call generate-ipq-wifi-package,wallys_dr5018s,Wallys DR5018S))
  $(eval $(call generate-ipq-wifi-package,wallys_dr6018s,Wallys DR6018S))
  $(eval $(call generate-ipq-wifi-package,xiaomi_aiot-ac2350,Xiaomi AIoT AC2350))

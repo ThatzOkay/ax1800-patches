@@ -1,7 +1,7 @@
-From b821c036cfd615329f033417bb09ef640a2b1d65 Mon Sep 17 00:00:00 2001
+From 01081b669f0f34a9f4267ed2b6432febc2d91077 Mon Sep 17 00:00:00 2001
 From: Kayori <noduhgamingxd@gmail.com>
 Date: Sun, 27 Dec 2026 16:54:39 +0100
-Subject: [PATCH 17/18] qualcommax: AX5/AX1800: let ath11k take the configured
+Subject: [PATCH 17/21] qualcommax: AX5/AX1800: let ath11k take the configured
  country
 
 ATH_USER_REGD only exists when kmod-ath is selected, and ath11k does not pull it in. Without it the driver drops the user's country hint and the radios keep the firmware default (US).

@@ -1,7 +1,7 @@
-From a548dc23687d34b7f1084530a69901583ee7a340 Mon Sep 17 00:00:00 2001
+From 8186eb944c6b2e1254133c2962420c4129489860 Mon Sep 17 00:00:00 2001
 From: Kayori <noduhgamingxd@gmail.com>
 Date: Wed, 23 Dec 2026 00:05:41 +0100
-Subject: [PATCH 03/18] qualcommax: ipq60xx: use FW memory mode 2 on Xiaomi
+Subject: [PATCH 03/21] qualcommax: ipq60xx: use FW memory mode 2 on Xiaomi
  boards
 
 ipq6018.dtsi reserves 85 MiB at 0x4ab00000 for the Wi-Fi coprocessor, which leaves only 130 MB of the 256 MB for the kernel and makes ath11k fail with an order 8 DMA allocation.
